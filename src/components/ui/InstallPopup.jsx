@@ -67,7 +67,7 @@ export default function InstallPopup() {
         gap: 12,
       }}>
         <div style={{ flex: 1 }}>
-          <div style={{ fontWeight: 600 }}>Install Construction OMT</div>
+          <div style={{ fontWeight: 600 }}>Install Investor Management App</div>
           <div style={{ fontSize: 13, color: "#444", marginTop: 4 }}>
             Add this app to your device for faster access.
           </div>
