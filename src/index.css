@@ -1,0 +1,148 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* Investor Web App Design System — Green Theme */
+
+@layer base {
+  :root {
+    /* Base colors */
+    --background: 218 20% 98%;
+    --foreground: 217 19% 13%;
+
+    --card: 0 0% 100%;
+    --card-foreground: 217 19% 13%;
+
+    --popover: 0 0% 100%;
+    --popover-foreground: 217 19% 13%;
+
+    /* Primary: Dark Green */
+    --primary: 145 65% 32%;          /* Dark Green */
+    --primary-foreground: 0 0% 100%;
+    --primary-light: 145 60% 75%;    /* Light green tint */
+    --primary-dark: 145 70% 22%;     /* Deeper green */
+
+    /* Secondary: Light Green */
+    --secondary: 140 65% 45%;        /* Soft bright green */
+    --secondary-foreground: 0 0% 100%;
+    --secondary-light: 140 60% 85%;  /* Pale green */
+
+    /* Muted grays */
+    --muted: 217 15% 96%;
+    --muted-foreground: 217 13% 45%;
+
+    --accent: 217 15% 94%;
+    --accent-foreground: 217 19% 13%;
+
+    /* Status colors */
+    --success: 142 71% 45%;
+    --success-foreground: 0 0% 100%;
+    --warning: 38 92% 50%;
+    --warning-foreground: 0 0% 100%;
+    --destructive: 0 84% 60%;
+    --destructive-foreground: 0 0% 100%;
+
+    /* Borders, rings */
+    --border: 217 15% 90%;
+    --input: 217 15% 95%;
+    --ring: 145 65% 32%;
+
+    --radius: 0.75rem;
+
+    /* Sidebar Colors */
+    --sidebar-background: 145 25% 15%;         /* Deep Green */
+    --sidebar-foreground: 145 20% 85%;
+    --sidebar-primary: 145 65% 32%;
+    --sidebar-primary-foreground: 0 0% 100%;
+    --sidebar-accent: 140 65% 45%;
+    --sidebar-accent-foreground: 0 0% 100%;
+    --sidebar-border: 145 25% 25%;
+    --sidebar-ring: 145 65% 32%;
+
+    /* Green Gradients */
+    --gradient-primary: linear-gradient(
+      135deg,
+      hsl(var(--primary)),
+      hsl(var(--primary-dark))
+    );
+    --gradient-secondary: linear-gradient(
+      135deg,
+      hsl(var(--secondary)),
+      hsl(var(--primary))
+    );
+    --gradient-surface: linear-gradient(
+      135deg,
+      hsl(var(--card)),
+      hsl(var(--muted))
+    );
+
+    /* Shadows */
+    --shadow-construction: 0 4px 12px hsl(var(--primary) / 0.15);
+    --shadow-elevated: 0 8px 25px hsl(217 19% 13% / 0.1);
+    --shadow-soft: 0 2px 8px hsl(217 19% 13% / 0.05);
+
+    /* Transitions */
+    --transition-smooth: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+    --transition-bounce: all 0.3s cubic-bezier(0.68, -0.55, 0.265, 1.55);
+
+    /* Toggle */
+    --toggle-bg: #f8f9fc;
+    --toggle-border: #ccc;
+    --icon-color: #4a4a4a;
+    --active-icon: #fff;
+  }
+
+  /* 🌙 Dark Mode - Green Finance Theme */
+  .dark {
+    --background: 145 20% 8%;
+    --foreground: 145 15% 92%;
+
+    --card: 145 20% 12%;
+    --card-foreground: 145 15% 92%;
+
+    --popover: 145 20% 12%;
+    --popover-foreground: 145 15% 92%;
+
+    --primary: 145 70% 50%;        /* Brighter green for dark mode */
+    --primary-foreground: 145 20% 8%;
+    --primary-light: 145 65% 70%;
+    --primary-dark: 145 80% 35%;
+
+    --secondary: 140 65% 55%;
+    --secondary-foreground: 145 20% 8%;
+    --secondary-light: 140 65% 75%;
+
+    --muted: 145 20% 15%;
+    --muted-foreground: 145 15% 65%;
+
+    --accent: 145 20% 18%;
+    --accent-foreground: 145 15% 92%;
+
+    --success: 142 71% 55%;
+    --warning: 38 92% 60%;
+    --destructive: 0 84% 65%;
+
+    --border: 145 20% 20%;
+    --input: 145 20% 15%;
+    --ring: 145 70% 50%;
+
+    --sidebar-background: 145 30% 5%;
+    --sidebar-foreground: 145 15% 85%;
+    --sidebar-primary: 145 70% 50%;
+    --sidebar-primary-foreground: 145 20% 8%;
+    --sidebar-accent: 145 20% 10%;
+    --sidebar-accent-foreground: 145 15% 85%;
+    --sidebar-border: 145 20% 15%;
+    --sidebar-ring: 145 70% 50%;
+  }
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}
