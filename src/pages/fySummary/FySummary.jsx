@@ -49,7 +49,9 @@ import FilterStatus from "../../components/filter/FilterStatus";
 
 
 function FySummary() {
+  const {user} = useAuth();
       const fySummaryColumns =[
+   user.role==="Admin"&&
    {
       id: "actions",
       header: "Actions",
@@ -162,7 +164,7 @@ function FySummary() {
    
     cell: info => info.getValue()?.toString().slice(0, 50) || '-', // truncate if long
   },
-]
+].filter(Boolean);
 
 const [fySummary, setFySummary] = useState([]); // displays data
   const [allFySummary, setAllFySummary] = useState([]); // ✅ store original data
@@ -176,7 +178,7 @@ const [fySummary, setFySummary] = useState([]); // displays data
   const [confirmDialog, setConfirmDialog] = useState({ open: false, projectId: null });
   const [activeFilters, setActiveFilters] = useState({}); //for to show the which filter is applied
   const [filterValues,setFilterValues] = useState({});//for two way filter change
-  const {user} = useAuth();
+  
   const navigate = useNavigate();
   const handleToggle = (newView) => {
       setView(newView);
@@ -406,12 +408,15 @@ const locations = unique(allFySummary.map((p) => p?.location));
 
                 
                 <div className="flex items-center gap-2">
-                  <Button mobileFloating className="bg-gradient-primary hover:opacity-90 transition-smooth shadow-construction flex-1 sm:flex-none" onClick={() => setShowModal(true)} >
+                  {user.role==="Admin"&&(
+                        <Button mobileFloating className="bg-gradient-primary hover:opacity-90 transition-smooth shadow-construction flex-1 sm:flex-none" onClick={() => setShowModal(true)} >
                     <Plus className="w-4 h-4 mr-2" />
                     New Summary
                   </Button>
+                  )}
                   
-                    <FilterComp  fields={[
+                  
+                    {/* <FilterComp  fields={[
                     // { name: "startDate", label: "Date From", type: "startDate" },
                     // { name: "endDate", label: "Date To", type: "endDate" },
                     // { name: "status", label: "Status", type: "select", options: ["Planning", "In Progress", "Completed","On-Hold","Delayed","Cancelled"] },
@@ -420,7 +425,7 @@ const locations = unique(allFySummary.map((p) => p?.location));
                     // { name: "client", label: "Client", type: "multiselect",options:clientOptions.map((m) => m.label) },
                   ]}
                   onApplyFilters={(filters) => applyFilters(filters)}
-                  initialValues={filterValues} />
+                  initialValues={filterValues} /> */}
                     
                  
                 </div>
@@ -493,7 +498,9 @@ const locations = unique(allFySummary.map((p) => p?.location));
                     </CardTitle>
                   </div>
                   <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-smooth">
-                    {/* <Button variant="ghost" size="sm" onClick={()=>navigate(`/summary/${summary._id}`)}>
+                    {
+                      user.role==="Admin"&&(<>
+                          {/* <Button variant="ghost" size="sm" onClick={()=>navigate(`/summary/${summary._id}`)}>
                       <Eye className="w-4 h-4" />
                     </Button> */}
                     <Button variant="ghost" size="sm" onClick={() => handleEdit(summary)}
@@ -506,6 +513,11 @@ const locations = unique(allFySummary.map((p) => p?.location));
                               <Trash2 className="w-4 h-4" />
                             </Button>
                        
+                      </>
+                           
+                      )
+                    }
+                   
                   
                   </div>
                 </div>

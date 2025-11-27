@@ -15,6 +15,7 @@ import About from './pages/about/About';
 import IndvidualSummary from './pages/individualSummary/IndvidualSummary';
 import Investment from './pages/investments/Investment';
 import UserList from './pages/userList/UserList';
+import About2 from './pages/about/About2';
 
 function App() {
   return (
@@ -24,13 +25,14 @@ function App() {
       <Routes>
           <Route path="/login" element={<LoginForm />} />
           <Route path="/" element={<PrivateRoute><AppLayout /></PrivateRoute> }>
-          <Route index element={<PrivateRoute><Dashboard /></PrivateRoute>} />
+          <Route index element={<PrivateRoute ><Dashboard /></PrivateRoute>} />
           <Route path="/investors" element={<PrivateRoute roles={['Admin']}><Investor/></PrivateRoute>} />
           <Route path="/summaries" element={<PrivateRoute ><FySummary/></PrivateRoute>} />
           <Route path="/individualSummaries" element={<PrivateRoute roles={['Admin']}><IndvidualSummary/></PrivateRoute>} />
           <Route path="/investments" element={<PrivateRoute ><Investment/></PrivateRoute>} />
           <Route path="/userLists" element={<PrivateRoute roles={['Admin']}><UserList/></PrivateRoute>} />
           <Route path="/about" element={<PrivateRoute ><About/></PrivateRoute>} />
+           <Route path="/about2" element={<PrivateRoute ><About2/></PrivateRoute>} />
           {/* <Route path="/projects" element={<PrivateRoute roles={['Admin']}><Projects /></PrivateRoute>} /> */}
           <Route path="/unauthorized" element={<Unauthorized/>} />
           {/* add other routes here */}
