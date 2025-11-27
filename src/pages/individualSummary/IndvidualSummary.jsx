@@ -218,8 +218,9 @@ function IndvidualSummary() {
 
 const [fySummary, setFySummary] = useState([]); // displays data
   const [allFySummary, setAllFySummary] = useState([]); // ✅ store original data
-  const {individualSummaryContext,setIndividualSummaryContext,investorContext}= useData(); // get All summary data from datacontext (Initial fetch during login)
+  const {individualSummaryContext,setIndividualSummaryContext,investorContext,summaryContext}= useData(); // get All summary data from datacontext (Initial fetch during login)
   const [investorOptions,setInvestorOptions] = useState([]);
+  const [fyOptions,setFyOptions] = useState([]);
   const [investorStats,setInvestorStats] = useState(null);
   const [investorInvestments,setInvestorInvestments] = useState([]);
   const [view,setView] = useState('card');
@@ -236,12 +237,55 @@ const [fySummary, setFySummary] = useState([]); // displays data
       setView(newView);
     };
 
-    useEffect(()=>{
-            setFySummary(individualSummaryContext);
-            setAllFySummary(individualSummaryContext);
-            fetchOptions();
-            setInvestorInvestments(individualSummaryContext);
-    },[individualSummaryContext,investorContext])
+    // useEffect(()=>{
+    //         setFySummary(individualSummaryContext);
+    //         setAllFySummary(individualSummaryContext);
+    //         fetchOptions();
+    //         setInvestorInvestments(individualSummaryContext);
+    // },[individualSummaryContext,investorContext,summaryContext])
+const getCurrentFinancialYear = () => {
+  const today = new Date();
+  const year = today.getFullYear();
+  //const month = today.getMonth() + 1;
+  return `${year - 1}-${year}`;
+  // Financial year starts in April
+  // if (month >= 4) {
+  //   return `${year}-${year + 1}`;
+  // } else {
+  //   return `${year - 1}-${year}`;
+  // }
+};
+
+    useEffect(() => {
+
+  const currentFY = getCurrentFinancialYear();  // "2024-2025"
+
+  // find FY id from summaryContext
+  const currentFyObject = summaryContext.find(
+    (s) => s.year === currentFY
+  );
+
+  if (currentFyObject) {
+    // filter individual summary only for this financial year
+    const filtered = individualSummaryContext.filter(
+      (item) => item?.yearSummaryId?._id === currentFyObject._id
+    );
+
+    setFySummary(filtered);
+    setAllFySummary(individualSummaryContext); // keep original for filters
+    setInvestorInvestments(filtered);
+    setFilterValues({ fySummary: currentFY }); // store applied filter
+    setActiveFilters({ fySummary: currentFY });
+  } else {
+    // fallback → show all if no match
+    setFySummary(individualSummaryContext);
+    setAllFySummary(individualSummaryContext);
+    setInvestorInvestments(individualSummaryContext);
+  }
+
+  fetchOptions();
+
+}, [individualSummaryContext, investorContext, summaryContext]);
 
     const fetchOptions =()=>{
 
@@ -250,6 +294,10 @@ const [fySummary, setFySummary] = useState([]); // displays data
         label:investor?.name,
       })
       ))
+      setFyOptions(summaryContext.map(summary=>({
+          value:summary?._id,
+          label:summary?.year,
+      })))
     }
     
     const handleAddFySummary = async (summaryData) => {
@@ -359,6 +407,14 @@ const [fySummary, setFySummary] = useState([]); // displays data
   }
   let filtered = [...allFySummary];
   const newActiveFilters = {};
+        // FINANCIAL YEAR FILTER
+      if (filters.fySummary) {
+        filtered = filtered.filter(
+          (p) => p?.yearSummaryId?.year === filters.fySummary
+        );
+        newActiveFilters.fySummary = filters.fySummary;
+      }
+
  
 //   // ✅ Investor (multi-select by name)
   if (filters.investor && filters.investor.length > 0) {
@@ -464,9 +520,31 @@ const summaryFilterConfig = {
                     <Plus className="w-4 h-4 mr-2" />
                     New Individual Summary
                   </Button>
+                  <select
+                          className="border rounded px-3 py-2 bg-accent"
+                          value={filterValues.fySummary || ""}
+                          onChange={(e) => {
+                            const selectedYear = e.target.value;
+
+                            // apply year filter directly
+                            applyFilters({
+                              ...filterValues,
+                              fySummary: selectedYear
+                            });
+                          }}
+                        >
+                          {/* <option value="">All Years</option> */}
+                          {fyOptions.map((fy) => (
+                            <option key={fy.value} value={fy.label}>
+                              {fy.label}
+                            </option>
+                          ))}
+                        </select>
+
                   
                     <FilterComp  fields={[
                      { name: "investor", label: "Investor", type: "multiselect",options:investorOptions.map((m) => m.label) },
+                    //  { name: "fySummary", label: "Financial Year", type: "select",options:fyOptions.map((f) => f.label) },
                      
                    ]}
                   onApplyFilters={(filters) => applyFilters(filters)}
@@ -491,13 +569,13 @@ const summaryFilterConfig = {
       />
        {/* Add the FilterStatus component */}
               {/* Filter Status Indicator */}
-              <FilterStatus 
+              {/* <FilterStatus 
                 activeFilters={activeFilters}
                 onClearFilter={clearFilter}
                 onClearAll={clearAllFilters}
                 filterConfig={summaryFilterConfig}
                 data-page-type="fySummary"
-              />
+              /> */}
               
     {investorStats&&investorStats.investors?.length>0&&<>
   
@@ -537,7 +615,7 @@ const summaryFilterConfig = {
               
     }
       <BarChartOverview
-                title="Investment Analysis"
+                title={`Investment Analysis ${filterValues.fySummary}`}
                 data={barChartData}
                 xAxisKey="investId"
                 barKeys={[
@@ -610,11 +688,11 @@ const summaryFilterConfig = {
 
                 {/* Summary Details */}
                 <div className="space-y-2 text-sm">
-                     {/* <div className="flex items-center gap-2 text-muted-foreground">
-                    <Tags className="w-4 h-4" />
-                    <span>Summary Id:</span>
-                    <span className="font-medium text-foreground"> {summary?.customId}</span>
-                  </div> */}
+                   <div className="flex items-center gap-2 text-muted-foreground">
+                      <Tags className="w-4 h-4" />
+                      <span>Financial Year:</span>
+                      <span className="font-medium text-foreground"> {summary?.yearSummaryId?.year}</span>
+                    </div>
                   <div className="flex items-center gap-2 text-muted-foreground">
                     <Tags className="w-4 h-4" />
                     <span>Investment Id:</span>

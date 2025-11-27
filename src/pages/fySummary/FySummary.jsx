@@ -190,10 +190,10 @@ const [fySummary, setFySummary] = useState([]); // displays data
 
     const handleAddFySummary = async (summaryData) => {
     try {
-      const investor = investorOptions.find(m=> m.value === summaryData?.investorId);
+      // const investor = investorOptions.find(m=> m.value === summaryData?.investorId);
       const newSummary = {
         ...summaryData,
-        investor:{_id:summaryData?.investorId,name:investor?.label||""},
+        // investor:{_id:summaryData?.investorId,name:investor?.label||""},
       }
       setFySummary(prev => [...prev, newSummary]);
       setAllFySummary(prev => [...prev, newSummary]);
@@ -203,10 +203,10 @@ const [fySummary, setFySummary] = useState([]); // displays data
     }
   };
    const handleEditFySummary = async(updated) => {
-       const investor = investorOptions.find(m=> m.value === updated?.investor);
+      //  const investor = investorOptions.find(m=> m.value === updated?.investor);
       const updatedSummary = {
         ...updated,
-        investor:{_id:updated?.investor,name:investor?.label||""},
+        // investor:{_id:updated?.investor,name:investor?.label||""},
       }
         setFySummary(prev =>
           prev.map((summary) => summary._id === updated._id ? updatedSummary : summary)
@@ -284,17 +284,7 @@ const [fySummary, setFySummary] = useState([]); // displays data
      }
 
    
-//   const getStatusColor = (status) => {
-//   switch (status) {
-//     case 'In Progress': return "bg-blue-500 text-white";
-//     case 'Delayed': return "bg-orange-500 text-white";
-//     case 'Completed': return "bg-green-500 text-white";
-//     case "Planning": return "bg-yellow-500 text-black";
-//     case 'On Hold': return "bg-red-500 text-white";
-//     case 'Cancelled': return "bg-red-600 text-white";
-//     default: return "bg-gray-300 text-black";
-//   }
-// };
+
 
   // Filter the summary based on filter
   const applyFilters = (filters) => {

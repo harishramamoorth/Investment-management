@@ -70,12 +70,12 @@ function AddFySummary({ isOpen, onClose, editFySummary, onEdit,onSubmit }) {
                try {
                 if(editFySummary){
                     const res = await API.put(`/summary/${editFySummary._id}`, payload); 
-                    onEdit(res.data); // callback to parent
+                    onEdit(res.data.summary); // callback to parent
                 }
                 else{
                      const response = await API.post("/summary",payload);
                       // Call parent to add to local state instantly
-                      onSubmit(response.data.investor);
+                      onSubmit(response.data.summary);
                 }    
                  setFormData({
                    year:"",

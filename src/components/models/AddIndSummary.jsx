@@ -31,6 +31,30 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, onEdit,onSubmit }) {
     const [errors, setErrors] = useState({});
     const [btnLoading, setBtnLoading] = useState(false);
 
+
+    useEffect(() => {
+  const curr = parseFloat(formData.currentYearReturns) || 0;
+  const prev = parseFloat(formData.previousYearDueProfit) || 0;
+
+  setFormData((prevData) => ({
+    ...prevData,
+    consolidatedProfit: curr + prev
+  }));
+}, [formData.currentYearReturns, formData.previousYearDueProfit]);
+
+
+useEffect(() => {
+  const returns = parseFloat(formData.currentYearReturns) || 0;
+  const amount = parseFloat(formData.amount) || 0;
+
+  const roi = amount > 0 ? (returns / amount) * 100 : 0;
+
+  setFormData((prevData) => ({
+    ...prevData,
+    returnsOnInvestment: roi.toFixed(2)   // shows 2-decimal percentage
+  }));
+}, [formData.currentYearReturns, formData.amount]);
+
     useEffect(()=>{
       setFySummaryOptions(summaryContext.map(summary=>({
           value:summary._id,
@@ -299,7 +323,7 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, onEdit,onSubmit }) {
                                         icon={<IndianRupee size={16} />}
                                         
                                         />
-                                        <FormInput
+                                        {/* <FormInput
                                         label="Consolidated Profit"
                                         type='number'
                                         value={formData.consolidatedProfit}
@@ -307,8 +331,15 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, onEdit,onSubmit }) {
                                         placeholder="Enter Consolidated Profit"
                                         icon={<IndianRupee size={16} />}
                                         
-                                        />
+                                        /> */}
                                         <FormInput
+                                      label="Consolidated Profit"
+                                      type="number"
+                                      value={formData.consolidatedProfit}
+                                      disabled={true}
+                                    />
+
+                                        {/* <FormInput
                                         label="Returns on investment"
                                         type='number'
                                         value={formData.returnsOnInvestment}
@@ -316,7 +347,15 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, onEdit,onSubmit }) {
                                         placeholder="Enter Returns on investment"
                                         icon={<IndianRupee size={16} />}
                                         
-                                        />
+                                        /> */}
+
+                                        <FormInput
+                                              label="Returns on investment (%)"
+                                              type="number"
+                                              value={formData.returnsOnInvestment}
+                                              disabled={true}
+                                            />
+
                                         
                                 </div>                        
                                                               
