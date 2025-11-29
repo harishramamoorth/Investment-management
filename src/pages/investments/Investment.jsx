@@ -258,11 +258,13 @@
 
 import React, { useEffect, useState } from "react";
 import { StatsCard } from "@/components/dashboard/StatsCard";
+import ReportDownloader from "@/components/Report/ReportDownloader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ReceiptIndianRupee, Tags } from "lucide-react";
 import { useData } from "../../context/DataContext";
 import { useAuth } from "../../context/AuthContext";
 import BarChartOverview from "../../components/dashboard/BarCharOverview";
+
 
 function Investment() {
   const { user } = useAuth();
@@ -402,7 +404,24 @@ function Investment() {
           icon={<ReceiptIndianRupee className="w-5 h-5" />}
         />
       </div>
-
+    
+           <ReportDownloader data={filteredList}
+                                             title={`Investment Report- ${selectedFY}`}
+                                             columns={[
+                                                 { header: "Investment Id", key: "investId" },
+                                                 { header: "Financial Year", key: "yearSummaryId.year" },
+                                                 { header: "Date of Investment", key: "date" ,type: "date"},
+                                                 { header: "Investment Amount", key: "amount" },
+                                                 { header: "Date of Agreement", key: "agreementDate",type: "date" },
+                                                 { header: "Lockin Years", key: "lockinYears"},
+                                                 { header: "Maturity Date", key: "maturityDate",type: "date"},
+                                                 { header: "Share Ratio", key: "shareRatio" },
+                                                 { header: "Current Year Returns", key: "currentYearReturns" },
+                                                 { header: "Previous Year Due Returns", key: "previousYearDueProfit" },
+                                                 { header: "Consolidated Investment Profit", key: "consolidatedProfit" },
+                                                 { header: "Returns On Investment Ratio", key: "returnsOnInvestment" },
+                                                        
+                                             ]} />
       {/* ----------------------- */}
       {/*   PER INVESTMENT CHART  */}
       {/* ----------------------- */}
