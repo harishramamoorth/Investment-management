@@ -20,6 +20,7 @@ import AddIndSummary from "@/components/models/AddIndSummary";
 import { useData } from "@/context/DataContext";
 import { useAuth } from "@/context/AuthContext";
 import API from "@/axios";
+import ReportDownloader from "@/components/Report/ReportDownloader";
 import {
   AlertDialog,
   AlertDialogContent,
@@ -614,6 +615,23 @@ const summaryFilterConfig = {
                 </>
               
     }
+    <ReportDownloader data={fySummary}
+                                                 title={`Investment Report-${filterValues.fySummary}`}
+                                                 columns={[
+                                                     { header: "Investment Id", key: "investId" },
+                                                     { header: "Financial Year", key: "yearSummaryId.year" },
+                                                     { header: "Date of Investment", key: "date" ,type: "date"},
+                                                     { header: "Investment Amount", key: "amount" },
+                                                     { header: "Date of Agreement", key: "agreementDate",type: "date" },
+                                                     { header: "Lockin Years", key: "lockinYears"},
+                                                     { header: "Maturity Date", key: "maturityDate",type: "date"},
+                                                     { header: "Share Ratio", key: "shareRatio" },
+                                                     { header: "Current Year Returns", key: "currentYearReturns" },
+                                                     { header: "Previous Year Due Returns", key: "previousYearDueProfit" },
+                                                     { header: "Consolidated Investment Profit", key: "consolidatedProfit" },
+                                                     { header: "Returns On Investment Ratio", key: "returnsOnInvestment" },
+                                                            
+                                                 ]} />
       <BarChartOverview
                 title={`Investment Analysis ${filterValues.fySummary}`}
                 data={barChartData}
