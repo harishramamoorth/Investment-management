@@ -96,7 +96,7 @@ function Investor() {
   const [filterValues,setFilterValues] = useState({});//for two way filter change
   const navigate = useNavigate();
   const {user} = useAuth();
-  const {investorContext,setInvestorContext} = useData();
+  const {investorContext,setInvestorContext,individualSummaryContext} = useData();
 
   useEffect(() => {
           fetchData();
@@ -116,7 +116,7 @@ const handleToggle = (newView) => {
     };
 
     const handleRowClick = (row) => {
-        // navigate(`/investor/${row._id}`);
+        navigate(`/investor/${row._id}`);
     };
   const formatDate = (dateString) => {
     return new Date(dateString).toLocaleDateString('en-US', {
@@ -151,7 +151,18 @@ const handleToggle = (newView) => {
      const handleDelete =async () => {
       const id = confirmDialog.investorId
        setConfirmDialog({ open: false, investorId: null })
-       try{   
+       try{ 
+        const filteredInvestments = individualSummaryContext.filter((invest) => String(invest?.investorId?._id) === String(id) );
+          
+          if(filteredInvestments.length>0){
+               setInfoDialog({
+                  open: true,
+                  type: "error",
+                  message: "This investor invests in your company. You can't delete it.",
+                });
+            return;
+          }
+         
             await API.delete(`/investor/${id}`);
             setInvestorData(prev => prev.filter(m => m._id !== id));
             setAllInvestor(prev => prev.filter(m => m._id !== id));
@@ -420,7 +431,7 @@ const role = unique(allInvestor.map((m) => m?.role));
               {/* Action Buttons */}
               <div className="flex gap-2 pt-2">
                 <Button 
-                //  onClick={() => navigate(`/investor/${investor._id}`)}
+                 onClick={() => navigate(`/investor/${investor._id}`)}
                  variant="outline" size="sm" className="flex-1">
                   View Profile
                 </Button>

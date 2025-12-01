@@ -16,6 +16,7 @@ import IndvidualSummary from './pages/individualSummary/IndvidualSummary';
 import Investment from './pages/investments/Investment';
 import UserList from './pages/userList/UserList';
 import About2 from './pages/about/About2';
+import InvestorDetail from './pages/investors/InvestorDetail';
 
 function App() {
   return (
@@ -27,6 +28,7 @@ function App() {
           <Route path="/" element={<PrivateRoute><AppLayout /></PrivateRoute> }>
           <Route index element={<PrivateRoute ><Dashboard /></PrivateRoute>} />
           <Route path="/investors" element={<PrivateRoute roles={['Admin']}><Investor/></PrivateRoute>} />
+           <Route path="/investor/:id" element={<PrivateRoute roles={['Admin']}><InvestorDetail/></PrivateRoute>} />
           <Route path="/summaries" element={<PrivateRoute ><FySummary/></PrivateRoute>} />
           <Route path="/individualSummaries" element={<PrivateRoute roles={['Admin']}><IndvidualSummary/></PrivateRoute>} />
           <Route path="/investments" element={<PrivateRoute ><Investment/></PrivateRoute>} />

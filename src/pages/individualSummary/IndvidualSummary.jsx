@@ -198,6 +198,7 @@ function IndvidualSummary() {
   const [fySummary, setFySummary] = useState([]); // filtered results displayed
   const [allFySummary, setAllFySummary] = useState([]); // raw original
   const [investorOptions, setInvestorOptions] = useState([]); // for investor filter
+  const [fOptions,setFOptions] = useState([]);
   const [fyOptions, setFyOptions] = useState([]); // for FY filter (labels)
   const [investorStats, setInvestorStats] = useState(null);
   const [view, setView] = useState("card");
@@ -254,6 +255,12 @@ function IndvidualSummary() {
         label: inv?.name,
       }))
     );
+    setFOptions(
+      (summaryContext || []).map((s) => ({
+        value: s?._id,
+        label: s?.year,
+      }))
+    );
 
     // fyOptions will be array of year strings, sorted newest-first
     const fyLabels = (summaryContext || [])
@@ -275,9 +282,11 @@ function IndvidualSummary() {
   const handleAddFySummary = async (summaryData) => {
     try {
       const investor = investorOptions.find((m) => m.value === summaryData?.investorId);
+      const fYear= fOptions.find((f)=> f.value === summaryData?.yearSummaryId);
       const newSummary = {
         ...summaryData,
-        investorId: { _id: summaryData?.investorId, name: investor?.label || "" },
+        investorId: { _id: summaryData?.investorId, name:investor?.label || "" },
+        yearSummaryId:{_id: summaryData?.yearSummaryId, year:fYear?.label ||""},
       };
       setFySummary((prev) => [...prev, newSummary]);
       setAllFySummary((prev) => [...prev, newSummary]);
@@ -288,10 +297,12 @@ function IndvidualSummary() {
   };
 
   const handleEditFySummary = async (updated) => {
-    const investor = investorOptions.find((m) => m.value === updated?.investor);
+    const investor = investorContext.find((m) => m.value === updated?.investorId);
+    const fYear= summaryContext.find((f)=> f.value ===updated?.yearSummaryId);
     const updatedSummary = {
       ...updated,
-      investor: { _id: updated?.investor, name: investor?.label || "" },
+      investorId: { _id: updated?.investorId, name: investor?.label || "" },
+      yearSummaryId:{_id:updated?.yearSummaryId,year:fYear?.label ||""},
     };
     setFySummary((prev) => prev.map((s) => (s._id === updated._id ? updatedSummary : s)));
     setAllFySummary((prev) => prev.map((s) => (s._id === updated._id ? updatedSummary : s)));
@@ -331,7 +342,7 @@ function IndvidualSummary() {
     const id = confirmDialog.projectId;
     setConfirmDialog({ open: false, projectId: null });
     try {
-      await API.delete(`/summary/${id}`);
+      await API.delete(`/individualSummary/${id}`);
       setFySummary((prev) => prev.filter((s) => s._id !== id));
       setAllFySummary((prev) => prev.filter((s) => s._id !== id));
       setInfoDialog({ open: true, type: "success", message: "Summary deleted successfully." });
@@ -419,6 +430,7 @@ function IndvidualSummary() {
         investId: inv?.investId,
         consolidatedProfit: inv?.consolidatedProfit || 0,
         investment: inv?.amount || 0,
+        investor:inv?.investorId?.name,
       }));
     return { year: yearLabel, items };
   });
@@ -605,6 +617,9 @@ function IndvidualSummary() {
                       { key: "investment", color: "#16a34a", name: "Investment" },
                       { key: "consolidatedProfit", color: "#a39316ff", name: "Returns" },
                     ]}
+                    extraTooltipFields={[
+                        "investor"
+                      ]}
                   />
                 </div>
               );
