@@ -410,6 +410,7 @@ function Investment() {
                                              columns={[
                                                  { header: "Investment Id", key: "investId" },
                                                  { header: "Financial Year", key: "yearSummaryId.year" },
+                                                 { header: "Investor Name", key: "investorId.name" },
                                                  { header: "Date of Investment", key: "date" ,type: "date"},
                                                  { header: "Investment Amount", key: "amount" },
                                                  { header: "Date of Agreement", key: "agreementDate",type: "date" },
