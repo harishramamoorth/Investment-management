@@ -24,12 +24,24 @@ function AddFySummary({ isOpen, onClose, editFySummary, onEdit,onSubmit }) {
 
     const [errors, setErrors] = useState({});
     const [btnLoading, setBtnLoading] = useState(false);
+    const clean = (val) => (val === null || val === undefined ? "" : val);
+
    useEffect(() =>  {
            
         if (editFySummary) {
-          setFormData({...editFySummary,
-          });
-        } else {
+            setFormData({
+              year: clean(editFySummary.year),
+              description: clean(editFySummary.description),
+              totalInvestment: clean(editFySummary.totalInvestment),
+              totalIncome: clean(editFySummary.totalIncome),
+              totalExpense: clean(editFySummary.totalExpense),
+              netProfitBeforeTax: clean(editFySummary.netProfitBeforeTax),
+              incomeTaxPaid: clean(editFySummary.incomeTaxPaid),
+              netProfitAfterTax: clean(editFySummary.netProfitAfterTax),
+              turnoverRatio: clean(editFySummary.turnoverRatio),
+              profitPercentage: clean(editFySummary.profitPercentage),
+            });
+          } else {
           setFormData({
                    year:"",
                     description:"",
@@ -78,7 +90,7 @@ function AddFySummary({ isOpen, onClose, editFySummary, onEdit,onSubmit }) {
                       onSubmit(response.data.summary);
                 }    
                  setFormData({
-                   year:"",
+                    year:"",
                     description:"",
                     totalInvestment:"",
                     totalIncome:"",
@@ -156,7 +168,7 @@ function AddFySummary({ isOpen, onClose, editFySummary, onEdit,onSubmit }) {
                                         <FormInput
                                         type='number'
                                         label="Total Income"
-                                        value={formData.Income}
+                                        value={formData.totalIncome}
                                         onChange={(value) => setFormData({ ...formData,totalIncome: value })}
                                         placeholder="Enter total income"
 

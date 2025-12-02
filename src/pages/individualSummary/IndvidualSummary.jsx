@@ -297,8 +297,8 @@ function IndvidualSummary() {
   };
 
   const handleEditFySummary = async (updated) => {
-    const investor = investorContext.find((m) => m.value === updated?.investorId);
-    const fYear= summaryContext.find((f)=> f.value ===updated?.yearSummaryId);
+    const investor = investorOptions.find((m) => m.value === updated?.investorId);
+    const fYear= fOptions.find((f)=> f.value ===updated?.yearSummaryId);
     const updatedSummary = {
       ...updated,
       investorId: { _id: updated?.investorId, name: investor?.label || "" },

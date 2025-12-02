@@ -168,12 +168,11 @@ function FySummary() {
 
 const [fySummary, setFySummary] = useState([]); // displays data
   const [allFySummary, setAllFySummary] = useState([]); // ✅ store original data
-  const {summaryContext,setSummaryContext}= useData(); // get All summary data from datacontext (Initial fetch during login)
-  const [investorOptions,setInvestorOptions] = useState([]);
+  const {summaryContext,setSummaryContext}= useData(); // get All summary data from datacontext (Initial fetch during login)S
   const [view,setView] = useState('card');
   const [globalFilter, setGlobalFilter] = useState('');
   const [showModal, setShowModal] = useState(false);
-  const [editFySummary, setEditFySummary] = useState(null);
+  const [editingFySummary, setEditingFySummary] = useState(null);
   const [infoDialog, setInfoDialog] = useState({ open: false, type: "", message: "" });
   const [confirmDialog, setConfirmDialog] = useState({ open: false, projectId: null });
   const [activeFilters, setActiveFilters] = useState({}); //for to show the which filter is applied
@@ -219,15 +218,16 @@ const [fySummary, setFySummary] = useState([]); // displays data
         setSummaryContext(prev =>
           prev.map((summary) => summary._id === updated._id ?updatedSummary : summary)
         );
-      setEditFySummary(null);
+      setEditingFySummary(null);
       setShowModal(false);
   };
 
 
   //  Open Edit Modal
   const handleEdit = (summary) => {
-    setEditFySummary(summary); // force new reference
+    setEditingFySummary(summary); // force new reference
     setShowModal(true);
+    console.log(summary);
   };
   const handleRowClick = (row) => {
         // navigate(`/summary/${row._id}`);
@@ -438,11 +438,11 @@ const locations = unique(allFySummary.map((p) => p?.location));
         isOpen={showModal}
         onClose={() => {
           setShowModal(false);
-          setEditFySummary(null);
+          setEditingFySummary(null);
         }}
         onSubmit={handleAddFySummary}
         onEdit={handleEditFySummary}
-        editFySummary={editFySummary}
+        editFySummary={editingFySummary}
       />
       {view === 'table' &&
       <>
