@@ -45,7 +45,7 @@ const Dashboard = () => {
           <div>
             <h1 className="text-3xl font-bold text-foreground">Dashboard</h1>
             <p className="text-muted-foreground mt-1">
-              Welcome back {userContext?.name}! Here's what's happening with your investments.
+              Welcome back {userContext?.name}! 
             </p>
           </div>
           {/* <div className="text-sm text-muted-foreground">
@@ -57,34 +57,34 @@ const Dashboard = () => {
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
           
           <StatsCard
-            title="Total Investments"
+            title="Total Investments in MRG"
             value="₹ 38,79,025"
-            description="for this year"
+            description="for FY 24-25 "
             icon={<ReceiptIndianRupee className="w-5 h-5" />}
             
             // trend={{ value: 8, isPositive: true }}
           />
               <StatsCard
-            title="Total Income"
+            title="Total Income in MRG"
             value="₹ 1,63,05,551"
-            description="for this year"
+            description="for FY 24-25"
             icon={<ReceiptIndianRupee className="w-5 h-5" />}
            
             // trend={{ value: 12, isPositive: false }}
           />
           
           <StatsCard
-            title="Total Expense"
+            title="Total Expense in MRG"
             value="₹ 1,53,29,039"
-            description="for this year"
+            description="for FY 24-25"
             icon={<ReceiptIndianRupee className="w-5 h-5" />}
             
             // trend={{ value: 2, isPositive: false }}
           />
           <StatsCard
-            title="Total Profits"
+            title="Total Profits in MRG"
             value="₹ 8,54,213"
-            description="for this year"
+            description="for FY 24-25"
             icon={<ReceiptIndianRupee className="w-5 h-5" />}
             
             // trend={{ value: 15, isPositive: true }}
@@ -120,7 +120,7 @@ const Dashboard = () => {
 />
     
       <LineChartOverview
-          title="Income & Expense Trend"
+          title="Investment Analysis"
           data={summary}
           xAxisKey="year"
           lineKeys={[

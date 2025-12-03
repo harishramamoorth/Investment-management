@@ -541,47 +541,56 @@ const locations = unique(allFySummary.map((p) => p?.location));
                     <span>Year:</span>
                     <span className="font-medium text-foreground"> {summary?.year}</span>
                   </div>
-                  
+                {summary.totalInvestment&&  
                   <div className="flex items-center gap-2 text-muted-foreground">
                     <ReceiptIndianRupee className="w-4 h-4" />
                     <span>Total Investment:</span>
                     <span className="font-medium text-foreground"> {formatCurrency(summary.totalInvestment)} </span>
-                  </div>
+                  </div>}
+                 
+               {summary.totalIncome&&
                   <div className="flex items-center gap-2 text-muted-foreground">
                     <ReceiptIndianRupee className="w-4 h-4" />
                     <span>Total Income:</span>
                     <span className="font-medium text-foreground"> {formatCurrency(summary.totalIncome)} </span>
-                  </div>
+                  </div>}
+                  {summary.totalExpense&&
                   <div className="flex items-center gap-2 text-muted-foreground">
                     <ReceiptIndianRupee className="w-4 h-4" />
                     <span>Total Expense:</span>
                     <span className="font-medium text-foreground"> {formatCurrency(summary.totalExpense)} </span>
-                  </div>
+                  </div>}
+                  {summary.totalnetProfitBeforeTax&&
                   <div className="flex items-center gap-2 text-muted-foreground">
                     <ReceiptIndianRupee className="w-4 h-4" />
                     <span>Net Profit Before Tax:</span>
                     <span className="font-medium text-foreground"> {formatCurrency(summary.netProfitBeforeTax)} </span>
-                  </div>
+                  </div>}
+                   {summary.incomeTaxPaid&&
                   <div className="flex items-center gap-2 text-muted-foreground">
                     <ReceiptIndianRupee className="w-4 h-4" />
                     <span>Income Tax to be Paid:</span>
                     <span className="font-medium text-foreground"> {formatCurrency(summary.incomeTaxPaid)} </span>
-                  </div>
+                  </div>}
+                  {summary.netProfitAfterTax&&
                   <div className="flex items-center gap-2 text-muted-foreground">
                     <ReceiptIndianRupee className="w-4 h-4" />
                     <span>Net Profit After Tax:</span>
                     <span className="font-medium text-foreground"> {formatCurrency(summary.netProfitAfterTax)} </span>
-                  </div>
-                         <div className="flex items-center gap-2 text-muted-foreground">
+                  </div>}
+                  {summary.turnoverRatio&&
+                  <div className="flex items-center gap-2 text-muted-foreground">
                     <Tags className="w-4 h-4" />
                     <span>TurnOver to Investment Ratio:</span>
                     <span className="font-medium text-foreground"> {summary?.turnoverRatio} %</span>
-                  </div>
+                  </div>}
+                  {summary.profitPercentage&&
                        <div className="flex items-center gap-2 text-muted-foreground">
                     <Tags className="w-4 h-4" />
                     <span>Achieved Profit Percentage:</span>
                     <span className="font-medium text-foreground"> {summary?.profitPercentage} %</span>
                   </div>
+                  }
                  
     
                 </div>

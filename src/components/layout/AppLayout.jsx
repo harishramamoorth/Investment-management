@@ -12,9 +12,9 @@ export function AppLayout() {
   const { user } = useAuth();            // <-- get logged-in user role
 
   // 🔥 Redirect Investors away from Dashboard (/)
-  if (user?.role === "Investor" && location.pathname === "/") {
-    return <Navigate to="/summaries" replace />;
-  }
+  // if (user?.role === "Investor" && location.pathname === "/") {
+  //   return <Navigate to="/summaries" replace />;
+  // }
 
   const staticTitles = {
     '/': 'Dashboard',

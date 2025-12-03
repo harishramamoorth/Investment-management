@@ -41,10 +41,9 @@ export function AppSidebar() {
   }
   else{
    mainItems=[
-    //  { title: "Dashboard", url: "/", icon: Home },
-     { title: "Summary", url: "/summaries", icon: Calendar },
-     
+      { title: "Dashboard", url: "/", icon: Home },
       { title: "Investments", url: "/investments", icon: UserCheck },
+       { title: "Summary", url: "/summaries", icon: Calendar },
       { title: "About", url: "/about", icon: UserCheck },
       // { title: "About", url: "/about2", icon: UserCheck },
    ] 
