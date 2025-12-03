@@ -273,7 +273,11 @@ function InvestorDetail() {
             year: x.yearSummaryId.year,
             investment: x.amount || 0,
             consolidatedProfit: x.consolidatedProfit || 0,
-          }));
+          })).sort((a, b) => {
+          const yearA = parseInt(a.year.split("-")[0]);
+          const yearB = parseInt(b.year.split("-")[0]);
+          return yearA - yearB; // ASCENDING
+        });
 
           return (
             <BarChartOverview

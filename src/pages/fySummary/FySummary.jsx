@@ -265,7 +265,7 @@ const [fySummary, setFySummary] = useState([]); // displays data
             await API.delete(`/summary/${id}`);
             setFySummary(fySummary.filter(summary => summary._id !== id));
             setAllFySummary(allFySummary.filter(summary => summary._id !== id));
-            setSummaryContext(projectContext.filter(summary=> summary._id !== id));
+            setSummaryContext(summaryContext.filter(summary=> summary._id !== id));
             setInfoDialog({
                 open: true,
                 type: "success",

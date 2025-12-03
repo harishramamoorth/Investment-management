@@ -75,7 +75,11 @@ export const DataProvider = ({ children }) => {
   const fetchSummaryData = async()=>{
     try{
       const res = await API.get('/summary');
-      const sorted = res.data.sort((a,b)=> a.createdAt-b.createdAt);
+      const sorted = res.data.sort((a, b) => {
+          const startA = parseInt(a.year.split("-")[0]);  // 2024
+          const startB = parseInt(b.year.split("-")[0]);  // 2023
+          return startA - startB; // Ascending order
+        });
       setSummaryContext(sorted);
      
     }catch(error){
@@ -87,7 +91,11 @@ export const DataProvider = ({ children }) => {
   const fetchIndividualReturnsData = async()=>{
     try {
             const res= await API.get("/individualReturn");
-            const sorted = res.data.sort((a,b)=>a.createdAt-b.createdAt);
+            const sorted = res.data.sort((a, b) => {
+                const startA = parseInt(a.yearSummaryId.year.split("-")[0]);  // 2024
+                const startB = parseInt(b.yearSummaryId.year.split("-")[0]);  // 2023
+                return startA - startB; // Ascending order
+              });
             setIndividualReturnsContext(sorted);
            
             }
