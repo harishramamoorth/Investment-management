@@ -9,10 +9,157 @@ import { useData } from "@/context/DataContext";
 import { useAuth } from "@/context/AuthContext";
 import BarChartOverview from "@/components/dashboard/BarCharOverview";
 import { useParams } from "react-router-dom";
-
+import ViewToggleSwitch from "@/components/Toggle/ViewToggleSwitch";
+import DataTable from "@/components/Table/DataTable";
 
 function InvestorDetail() {
   
+  const investmentColumns = [
+      // {
+      //   id: "actions",
+      //   header: "Actions",
+      //   cell: ({ row }) => (
+      //     <div className="flex gap-2">
+      //       <Button
+      //         size="icon"
+      //         variant="default"
+      //         onClick={(e) => {
+      //           e.stopPropagation();
+      //           handleEdit(row.original);
+      //         }}
+      //       >
+      //         <Edit className="w-4 h-4" />
+      //       </Button>
+      //       <Button
+      //         size="icon"
+      //         variant="destructive"
+      //         onClick={(e) => {
+      //           e.stopPropagation();
+      //           handleDeleteClick(row.original._id);
+      //         }}
+      //       >
+      //         <Trash2 className="w-4 h-4" />
+      //       </Button>
+      //     </div>
+      //   ),
+      // },
+      { accessorKey: "investId", header: "Investment ID" },
+      {
+        accessorKey: "yearSummaryId",
+        header: "Summary title",
+        cell: (info) => {
+          const summary = info.getValue();
+          return summary?.year || "N/A";
+        },
+      },
+      // {
+      //   accessorKey: "investorId",
+      //   header: "Investor",
+      //   cell: (info) => {
+      //     const investor = info.getValue();
+      //     return investor?.name || "N/A";
+      //   },
+      // },
+      {
+        accessorKey: "date",
+        header: "Investment Date",
+        cell: (info) => {
+          const val = info.getValue();
+          if (!val) return "N/A";
+          const d = new Date(val);
+          if (isNaN(d.getTime())) return "N/A";
+          return d.toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "short",
+            day: "numeric",
+          });
+        },
+      },
+      {
+        accessorKey: "agreementDate",
+        header: "Agreement Date",
+        cell: (info) => {
+          const val = info.getValue();
+          if (!val) return "N/A";
+          const d = new Date(val);
+          if (isNaN(d.getTime())) return "N/A";
+          return d.toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "short",
+            day: "numeric",
+          });
+        },
+      },
+      {
+        accessorKey: "amount",
+        header: "Investment Amount",
+        cell: (info) => {
+          const amount = info.getValue();
+          return formatCurrency(amount) || "N/A";
+        },
+      },
+      { accessorKey: "lockinYears", header: "Lockin Years" },
+      {
+        accessorKey: "maturityDate",
+        header: "Maturity Date",
+        cell: (info) => {
+          const val = info.getValue();
+          if (!val) return "N/A";
+          const d = new Date(val);
+          if (isNaN(d.getTime())) return "N/A";
+          return d.toLocaleDateString("en-US", {
+            year: "numeric",
+            month: "short",
+            day: "numeric",
+          });
+        },
+      },
+      {
+        accessorKey: "shareRatio",
+        header: "Share Ratio",
+        cell: (info) => {
+          const ratio = info.getValue();
+          return `${ratio} %`;
+        },
+      },
+      {
+        accessorKey: "currentYearReturns",
+        header: "Current Year Returns",
+        cell: (info) => {
+          const amount = info.getValue();
+          return formatCurrency(amount) || "N/A";
+        },
+      },
+      {
+        accessorKey: "previousYearDueProfit",
+        header: "Previous Year Due Profit",
+        cell: (info) => {
+          const amount = info.getValue();
+          return formatCurrency(amount) || "N/A";
+        },
+      },
+      {
+        accessorKey: "consolidatedProfit",
+        header: "Consolidated Profit",
+        cell: (info) => {
+          const amount = info.getValue();
+          return formatCurrency(amount) || "N/A";
+        },
+      },
+      {
+        accessorKey: "returnsOnInvestment",
+        header: "Returns On Investment",
+        cell: (info) => {
+          const ratio = info.getValue();
+          return `${ratio} %`;
+        },
+      },
+      {
+        accessorKey: "description",
+        header: "Description",
+        cell: (info) => info.getValue()?.toString().slice(0, 50) || "-",
+      },
+    ];
   const { individualSummaryContext } = useData();
   const {id} = useParams();
 
@@ -20,13 +167,14 @@ function InvestorDetail() {
   const [financialYears, setFinancialYears] = useState([]);
   const [selectedFY, setSelectedFY] = useState("");
   const [fullList, setFullList] = useState([]);
-
+ const [view, setView] = useState("table");
+  const [globalFilter, setGlobalFilter] = useState("");
   const [stats, setStats] = useState({
     totalInvestment: 0,
     totalReturns: 0,
     total: 0,
   });
-
+const handleToggle = (newView) => setView(newView);
   // -----------------------
   //  LOAD USER INVESTMENTS
   // -----------------------
@@ -45,41 +193,6 @@ function InvestorDetail() {
 }, [individualSummaryContext]);
 
 
-  // ------------------------------
-  //   FILTER DATA BY SELECTED FY
-  // ------------------------------
-//   useEffect(() => {
-//   if (!selectedFY || !individualSummaryContext) return;
-
-//   const list = individualSummaryContext.filter(
-//     (i) =>
-//       i.investorId._id === id &&
-//       i.yearSummaryId.year === selectedFY
-//   );
-
-//   setFilteredList(list);
-
-//   const unique = Object.values(
-//     list.reduce((acc, inv) => {
-//       if (!acc[inv.investId]) {
-//         acc[inv.investId] = {
-//           amount: inv.amount || 0,
-//           consolidatedProfit: inv.consolidatedProfit || 0,
-//         };
-//       }
-//       return acc;
-//     }, {})
-//   );
-
-//   const totalInvestment = unique.reduce((t, x) => t + x.amount, 0);
-//   const totalReturns = unique.reduce((t, x) => t + x.consolidatedProfit, 0);
-
-//   setStats({
-//     totalInvestment,
-//     totalReturns,
-//     total: totalInvestment + totalReturns,
-//   });
-// }, [selectedFY, individualSummaryContext]);
 
 useEffect(() => {
   if (!selectedFY || !individualSummaryContext) return;
@@ -225,11 +338,14 @@ const investorData = individualSummaryContext.filter(
         />
       </div>
     
-           <ReportDownloader data={filteredList}
+          
+     <div className="flex items-center justify-between gap-3 ">
+       <ReportDownloader data={filteredList}
                                              title={`Investment Report- ${selectedFY}`}
                                              columns={[
                                                  { header: "Investment Id", key: "investId" },
                                                  { header: "Financial Year", key: "yearSummaryId.year" },
+                                                 { header: "Investor Id", key: "investorId.customId" },
                                                  { header: "Investor Name", key: "investorId.name" },
                                                  { header: "Date of Investment", key: "date" ,type: "date"},
                                                  { header: "Investment Amount", key: "amount" },
@@ -243,10 +359,25 @@ const investorData = individualSummaryContext.filter(
                                                  { header: "Returns On Investment Ratio", key: "returnsOnInvestment" },
                                                         
                                              ]} />
+          <ViewToggleSwitch currentView={view} onToggle={handleToggle} />
+        </div>
                                               {/* ----------------------- */}
       {/*   INVESTMENT DETAILS    */}
       {/* ----------------------- */}
+       {view === "table" && (
+            <div>
+              <DataTable
+                data={filteredList}
+                columns={investmentColumns}
+                globalFilter={globalFilter}
+                onGlobalFilterChange={setGlobalFilter}
+               // onRowClick={handleRowClick}
+              />
+            </div>
+          )}
       <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6 mt-10">
+    
+           {view === "card" && ( <>
         {filteredList.map((investment) => (
           <Card key={investment._id} className="border-muted-foreground/20 hover:shadow-elevated transition-smooth group">
                <CardHeader className="pb-3">
@@ -335,7 +466,7 @@ const investorData = individualSummaryContext.filter(
                </CardContent>
             </Card>
          
-        ))}
+        ))} </>)}
       </div>
       {/* ----------------------- */}
       {/*   PER INVESTMENT CHART  */}

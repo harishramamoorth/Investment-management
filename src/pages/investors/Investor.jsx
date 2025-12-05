@@ -94,6 +94,7 @@ function Investor() {
   const [confirmDialog, setConfirmDialog] = useState({ open: false, investorId: null });
   const [activeFilters, setActiveFilters] = useState({}); //for to show the which filter is applied
   const [filterValues,setFilterValues] = useState({});//for two way filter change
+  const [investorOptions, setInvestorOptions] = useState([]);
   const navigate = useNavigate();
   const {user} = useAuth();
   const {investorContext,setInvestorContext,individualSummaryContext} = useData();
@@ -108,6 +109,12 @@ const fetchData = async () => {
 
   setInvestorData(sortedInvestors);    // <-- corrected line
   setAllInvestor(sortedInvestors);     // <-- corrected line
+  setInvestorOptions(
+      (investorContext || []).map((inv) => ({
+        value: inv?._id,
+        label: inv?.name,
+      }))
+    );
   setLoading(false);
 };
 
@@ -218,6 +225,13 @@ const handleToggle = (newView) => {
   let filtered = [...allInvestor];
   const newActiveFilters = {};
 
+  // ✅ Client (multi-select by name)
+  if (filters.investor && filters.investor.length > 0) {
+    filtered = filtered.filter((p) =>
+      filters.investor.includes(p?.name)
+    );
+    newActiveFilters.investor = filters.investor;
+  }
     setInvestorData(filtered);
     setActiveFilters(newActiveFilters);
     setFilterValues(filters); // Also store the raw filter values
@@ -288,10 +302,7 @@ const role = unique(allInvestor.map((m) => m?.role));
                   </Button>
                   
                    <FilterComp  fields={[
-                    // { name: "status", label: "Status", type: "select", options: ["Planning", "In Progress", "Completed","On-Hold","Delayed","Cancelled"] },
-                    //{ name: "role", label: "Role", type: "multiselect", options:role },
-                    // { name: "projectManager", label: "Project Manager", type: "multiselect",options:memberOptions.map((m) => m.label) },
-                    // { name: "client", label: "Client", type: "multiselect",options:clientOptions.map((m) => m.label) },
+                    { name: "investor", label: "Investor", type: "multiselect", options: investorOptions.map((m) => m.label) },
                   ]}
                   onApplyFilters={(filters) => applyFilters(filters)}
                   initialValues={filterValues} />
@@ -407,6 +418,10 @@ const role = unique(allInvestor.map((m) => m?.role));
                   <Tag className="h-4 w-4 text-muted-foreground" />
                   <span className="text-muted-foreground break-all">{investor?.customId}</span>
                 </div> */}
+                <div className="flex items-center gap-2">
+                  <Tag className="h-4 w-4 text-muted-foreground" />
+                  <span className="text-muted-foreground break-all">{investor?.customId}</span>
+                </div>
                 <div className="flex items-center gap-2">
                   <Mail className="h-4 w-4 text-muted-foreground" />
                   <span className="text-muted-foreground break-all">{investor?.email}</span>
