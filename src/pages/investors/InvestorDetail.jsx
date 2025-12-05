@@ -48,13 +48,89 @@ function InvestorDetail() {
   // ------------------------------
   //   FILTER DATA BY SELECTED FY
   // ------------------------------
-  useEffect(() => {
+//   useEffect(() => {
+//   if (!selectedFY || !individualSummaryContext) return;
+
+//   const list = individualSummaryContext.filter(
+//     (i) =>
+//       i.investorId._id === id &&
+//       i.yearSummaryId.year === selectedFY
+//   );
+
+//   setFilteredList(list);
+
+//   const unique = Object.values(
+//     list.reduce((acc, inv) => {
+//       if (!acc[inv.investId]) {
+//         acc[inv.investId] = {
+//           amount: inv.amount || 0,
+//           consolidatedProfit: inv.consolidatedProfit || 0,
+//         };
+//       }
+//       return acc;
+//     }, {})
+//   );
+
+//   const totalInvestment = unique.reduce((t, x) => t + x.amount, 0);
+//   const totalReturns = unique.reduce((t, x) => t + x.consolidatedProfit, 0);
+
+//   setStats({
+//     totalInvestment,
+//     totalReturns,
+//     total: totalInvestment + totalReturns,
+//   });
+// }, [selectedFY, individualSummaryContext]);
+
+useEffect(() => {
   if (!selectedFY || !individualSummaryContext) return;
 
-  const list = individualSummaryContext.filter(
-    (i) =>
-      i.investorId._id === id &&
-      i.yearSummaryId.year === selectedFY
+  // Filter investor's all data
+  
+const investorData = individualSummaryContext.filter(
+    (i) => i.investorId._id === id
+  );
+  // ---------------------------
+  // WHEN "ALL" YEARS SELECTED
+  // ---------------------------
+  if (selectedFY === "ALL") {
+    setFilteredList(investorData); // show all rows
+
+    // unique investment amount (one per investId)
+    const uniqueInvestments = Object.values(
+      investorData.reduce((acc, inv) => {
+        if (!acc[inv.investId]) {
+          acc[inv.investId] = { amount: inv.amount || 0 };
+        }
+        return acc;
+      }, {})
+    );
+
+    // total investment — only unique records
+    const totalInvestment = uniqueInvestments.reduce(
+      (t, x) => t + x.amount,
+      0
+    );
+
+    // total returns — sum ALL profits across years
+    const totalReturns = investorData.reduce(
+      (t, x) => t + (x.consolidatedProfit || 0),
+      0
+    );
+
+    setStats({
+      totalInvestment,
+      totalReturns,
+      total: totalInvestment + totalReturns,
+    });
+
+    return;
+  }
+
+  // ---------------------------
+  // SINGLE YEAR SELECTED
+  // ---------------------------
+  const list = investorData.filter(
+    (i) => i.yearSummaryId.year === selectedFY
   );
 
   setFilteredList(list);
@@ -80,8 +156,6 @@ function InvestorDetail() {
     total: totalInvestment + totalReturns,
   });
 }, [selectedFY, individualSummaryContext]);
-
-
   // ------------------------------
   //   GROUP BY UNIQUE INVEST-ID
   // ------------------------------
@@ -123,8 +197,7 @@ function InvestorDetail() {
           value={selectedFY}
           onChange={(e) => setSelectedFY(e.target.value)}
         >
-            {/* <option value="">All Years</option> */}
-
+          <option value="ALL">All Years</option>
           {financialYears.map((yr) => (
             <option key={yr} value={yr}>
               {yr}
@@ -136,17 +209,17 @@ function InvestorDetail() {
       {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
         <StatsCard
-          title="Total Investment"
+          title={`Total Investment ${selectedFY === "ALL" ? "" : "in " + selectedFY}`}
           value={formatCurrency(stats.totalInvestment)}
           icon={<ReceiptIndianRupee className="w-5 h-5" />}
         />
         <StatsCard
-          title="Returns"
+          title={`Returns ${selectedFY === "ALL" ? "" : "in " + selectedFY}`}
           value={formatCurrency(stats.totalReturns)}
           icon={<ReceiptIndianRupee className="w-5 h-5" />}
         />
         <StatsCard
-          title="Total"
+          title={`Total ${selectedFY === "ALL" ? "" : "in " + selectedFY}`}
           value={formatCurrency(stats.total)}
           icon={<ReceiptIndianRupee className="w-5 h-5" />}
         />
