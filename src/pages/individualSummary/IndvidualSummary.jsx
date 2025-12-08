@@ -384,23 +384,33 @@ function IndvidualSummary() {
       filtered = filtered.filter((p) => investorFilter.includes(p?.investorId?.name));
     }
 
-    // Update stats based on filtered
-    const totalInvestment = filtered.reduce((sum, item) => sum + (item.amount || 0), 0);
-    const totalReturns = filtered.reduce((sum, item) => sum + (item.consolidatedProfit || 0), 0);
-    const total = totalInvestment + totalReturns;
+   const uniqueByInvestId = Array.from(
+  new Map(filtered.map(item => [item.investId, item])).values()
+);
 
-    setInvestorStats({
-      investors: investorFilter,
-      totalInvestment,
-      totalReturns,
-      total,
-    });
+// Stats should use unique investment IDs only
+const totalInvestment = uniqueByInvestId.reduce(
+  (sum, item) => sum + (item.amount || 0),
+  0
+);
 
-    // Set filtered results and filterValues state. For display purposes,
-    // store fySummary in filterValues as:
-    // - ["ALL"] if All Years selected
-    // - otherwise array of years
-    setFySummary(filtered);
+const totalReturns = uniqueByInvestId.reduce(
+  (sum, item) => sum + (item.consolidatedProfit || 0),
+  0
+);
+
+const total = totalInvestment + totalReturns;
+
+// Update stats
+setInvestorStats({
+  investors: investorFilter,
+  totalInvestment,
+  totalReturns,
+  total,
+});
+
+// Send full rows to UI (NOT deduped)
+setFySummary(filtered);
     setFilterValues({
       fySummary: fyIsAll ? [ALL_YEARS_VALUE] : selectedFy,
       investor: investorFilter,
