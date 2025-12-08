@@ -58,12 +58,16 @@ export default function LoginForm() {
 
           <div className="mt-8 space-y-4">
             <h2 className="text-2xl font-bold">How Returns Are Calculated?</h2>
-            <ul className="space-y-3 text-white/85 text-base">
-              <li>• Your profit share is based on total contributions.</li>
-              <li>• Normalized Profit Share = (Your Share / Total Shares) × 100.</li>
-              <li>• Final Returns = Company Profit × Normalized Profit Share.</li>
-              <li>• Guaranteed transparency with yearly investment reports.</li>
-            </ul>
+            <ul className="space-y-3 text-white/90 text-base leading-relaxed">
+                  <li>• Your profit share is calculated based on your total investment contributions.</li>
+                  <li>• <strong>Normalized Investment</strong> = (Your Investment ÷ Total Investment) × 100</li>
+                  <li>• <strong>Normalized Days</strong> = (Your Days Invested ÷ Total Days in Financial Year) × 100</li>
+                  <li>• <strong>Profit Share</strong> = Normalized Investment × Normalized Days</li>
+                  <li>• <strong>Normalized Profit Share</strong> = (Your Profit Share ÷ Total Profit Share) × 100</li>
+                  <li>• <strong>Final Returns</strong> = Company Profit × Normalized Profit Share</li>
+                  <li>• 100% transparency with detailed yearly investment reports.</li>
+                </ul>
+
           </div>
         </div>
       </div>
