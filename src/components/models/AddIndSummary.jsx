@@ -24,6 +24,8 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, onEdit, onSubmit }) {
     consolidatedProfit: "",
     returnsOnInvestment: "",
     description: "",
+    action:"",
+    paymentStatus:"",
   };
 
   const [formData, setFormData] = useState(emptyForm);
@@ -113,6 +115,8 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, onEdit, onSubmit }) {
       consolidatedProfit: clean(editIndSummary.consolidatedProfit),
       returnsOnInvestment: clean(editIndSummary.returnsOnInvestment),
       description: clean(editIndSummary.description),
+      action:clean(editIndSummary.action),
+    paymentStatus:clean(editIndSummary.paymentStatus),
     });
   }, [editIndSummary]);
 
@@ -202,7 +206,24 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, onEdit, onSubmit }) {
               placeholder="Enter investment Id"
               icon={<TagIcon size={16} />}
             />
-
+ <DropdownSelect
+              label="Payment Status"
+              options={[{value:"Return amount: PAID | Principal: PAID",label:"Return amount: PAID | Principal: PAID"},
+                {value:"Return amount: UNPAID | Principal: PAID",label:"Return amount: UNPAID | Principal: PAID"},
+                {value:"Return amount: ACCUMULATING | Principal: LOCKED-IN",label:"Return amount: ACCUMULATING | Principal: LOCKED-IN"},
+                {value:"Return amount: PARTIALLY PAID | Principal: PAID",label:"Return amount: PARTIALLY PAID | Principal: PAID"},
+                {value:"Return amount: REINVESTED | Principal: REINVESTED",label:"Return amount: REINVESTED | Principal: REINVESTED"},
+                {value:"Payment status: NOT RECORDED",label:"Payment status: NOT RECORDED"}]}
+              value={formData.paymentStatus}
+              onChange={(value) => setFormData({ ...formData, paymentStatus: value })}
+              searchable
+            />
+             <FormInput
+              label="Action "
+              value={formData.description}
+              onChange={(v) => setFormData({ ...formData, description: v })}
+              multiline
+            />
             <FormInput
               label="Description"
               value={formData.description}
@@ -280,6 +301,7 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, onEdit, onSubmit }) {
               value={formData.returnsOnInvestment}
               disabled
             />
+           
           </div>
 
           <div className={styles.actions}>
