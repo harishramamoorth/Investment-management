@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react'
 import { BrowserRouter as Router, Routes, Route } from 'react-router-dom';
 import Dashboard from './pages/dashboard/Dashboard';
-
+import HomePage from './pages/HomePage';
 import { AppLayout } from './components/layout/AppLayout';
 import PrivateRoute from './PrivateRoute';
 import LoginForm from './LoginForm';
@@ -24,6 +24,7 @@ function App() {
    
   <Router>
       <Routes>
+               <Route path="/homepage" element={<HomePage />} />
           <Route path="/login" element={<LoginForm />} />
           <Route path="/" element={<PrivateRoute><AppLayout /></PrivateRoute> }>
           <Route index element={<PrivateRoute ><Dashboard /></PrivateRoute>} />

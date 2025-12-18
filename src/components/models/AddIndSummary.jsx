@@ -220,8 +220,8 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, onEdit, onSubmit }) {
             />
              <FormInput
               label="Action "
-              value={formData.description}
-              onChange={(v) => setFormData({ ...formData, description: v })}
+              value={formData.action}
+              onChange={(v) => setFormData({ ...formData, action: v })}
               multiline
             />
             <FormInput
