@@ -16,7 +16,7 @@ const { user, loading } = useAuth();
   }
 
   if (!user) {
-    return <Navigate to="/homepage" />;
+    return <Navigate to="/login" />;
   }
 
   if (roles && !roles.includes(user.role)) {
