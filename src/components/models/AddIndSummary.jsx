@@ -206,17 +206,12 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, onEdit, onSubmit }) {
               placeholder="Enter investment Id"
               icon={<TagIcon size={16} />}
             />
- <DropdownSelect
+ <FormInput
               label="Payment Status"
-              options={[{value:"Return amount: PAID | Principal: PAID",label:"Return amount: PAID | Principal: PAID"},
-                {value:"Return amount: UNPAID | Principal: PAID",label:"Return amount: UNPAID | Principal: PAID"},
-                {value:"Return amount: ACCUMULATING | Principal: LOCKED-IN",label:"Return amount: ACCUMULATING | Principal: LOCKED-IN"},
-                {value:"Return amount: PARTIALLY PAID | Principal: PAID",label:"Return amount: PARTIALLY PAID | Principal: PAID"},
-                {value:"Return amount: REINVESTED | Principal: REINVESTED",label:"Return amount: REINVESTED | Principal: REINVESTED"},
-                {value:"Payment status: NOT RECORDED",label:"Payment status: NOT RECORDED"}]}
+             
               value={formData.paymentStatus}
-              onChange={(value) => setFormData({ ...formData, paymentStatus: value })}
-              searchable
+              onChange={(v) => setFormData({ ...formData, paymentStatus: v })}
+              multiline
             />
              <FormInput
               label="Action "
