@@ -1411,7 +1411,7 @@ function InvestorDetail() {
           </select>
           <Calendar className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
         </div>
-
+{/* 
         <div className="flex items-center gap-3">
           <ReportDownloader 
             data={filteredList}
@@ -1437,7 +1437,7 @@ function InvestorDetail() {
             ]} 
           />
           <ViewToggleSwitch currentView={view} onToggle={handleToggle} />
-        </div>
+        </div> */}
       </div>
 
       {/* Stats Cards */}
