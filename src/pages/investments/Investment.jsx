@@ -1409,32 +1409,6 @@ function Investments() {
           <Calendar className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
         </div>
 
-        <div className="flex items-center gap-3">
-          <ReportDownloader 
-            data={filteredList}
-            title={`Investment Report - ${selectedFY}`}
-            columns={[
-              { header: "Investment Id", key: "investId" },
-              { header: "Financial Year", key: "yearSummaryId.year" },
-              // { header: "Investor Id", key: "investorId.customId" },
-              { header: "Investor Name", key: "investorId.name" },
-              { header: "Date of Investment", key: "date", type: "date" },
-              { header: "Investment Amount", key: "amount" },
-              { header: "Date of Agreement", key: "agreementDate", type: "date" },
-              { header: "Lockin Years", key: "lockinYears" },
-              { header: "Maturity Date", key: "maturityDate", type: "date" },
-              { header: "Share Ratio", key: "shareRatio" },
-              { header: "Current Year Returns", key: "currentYearReturns" },
-              { header: "Previous Year Due Returns", key: "previousYearDueProfit" },
-              { header: "Consolidated Investment Profit", key: "consolidatedProfit" },
-              { header: "Returns On Investment Ratio", key: "returnsOnInvestment" },
-              { header: "Description", key: "description" },
-              { header: "Payment Status", key: "paymentStatus" },
-              { header: "Action Required", key: "action" },
-            ]} 
-          />
-          <ViewToggleSwitch currentView={view} onToggle={handleToggle} />
-        </div>
       </div>
 
       {/* Stats Cards */}
