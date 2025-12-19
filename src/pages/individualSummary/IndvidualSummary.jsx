@@ -105,6 +105,16 @@ function IndvidualSummary() {
         });
       },
     },
+      {
+      accessorKey: "reinvested",
+      header: "Reinvested",
+      cell: (info) => {
+        const value = info.getValue();
+        if (value === true || value === "true") return "Yes";
+        if (value === false || value === "false") return "No";
+        return "N/A";
+      },
+    },
     {
       accessorKey: "agreementDate",
       header: "Agreement Date",

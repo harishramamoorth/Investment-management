@@ -1,4 +1,3 @@
-
 import React, { useState, useEffect } from "react";
 import { IndianRupee, TagIcon, X } from "lucide-react";
 import FormInput from "../ui/FormInput";
@@ -24,8 +23,9 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, onEdit, onSubmit }) {
     consolidatedProfit: "",
     returnsOnInvestment: "",
     description: "",
-    action:"",
-    paymentStatus:"",
+    action: "",
+    paymentStatus: "",
+    reinvested: "", // Fixed: removed extra quote
   };
 
   const [formData, setFormData] = useState(emptyForm);
@@ -115,8 +115,9 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, onEdit, onSubmit }) {
       consolidatedProfit: clean(editIndSummary.consolidatedProfit),
       returnsOnInvestment: clean(editIndSummary.returnsOnInvestment),
       description: clean(editIndSummary.description),
-      action:clean(editIndSummary.action),
-    paymentStatus:clean(editIndSummary.paymentStatus),
+      action: clean(editIndSummary.action),
+      paymentStatus: clean(editIndSummary.paymentStatus),
+      reinvested: clean(editIndSummary.reinvested) // Fixed: removed extra quote
     });
   }, [editIndSummary]);
 
@@ -189,6 +190,17 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, onEdit, onSubmit }) {
               onChange={(value) => setFormData({ ...formData, investorId: value })}
               searchable
             />
+            
+            {/* Add Reinvested Dropdown */}
+            <DropdownSelect
+              label="Reinvested"
+              options={[
+                { value: true, label: "Yes" },
+                { value: false, label: "No" }
+              ]}
+              value={formData.reinvested}
+              onChange={(value) => setFormData({ ...formData, reinvested: value })}
+            />
 
             {/* Financial Year */}
             <DropdownSelect
@@ -206,19 +218,21 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, onEdit, onSubmit }) {
               placeholder="Enter investment Id"
               icon={<TagIcon size={16} />}
             />
- <FormInput
+            
+            <FormInput
               label="Payment Status"
-             
               value={formData.paymentStatus}
               onChange={(v) => setFormData({ ...formData, paymentStatus: v })}
               multiline
             />
-             <FormInput
-              label="Action "
+            
+            <FormInput
+              label="Action"
               value={formData.action}
               onChange={(v) => setFormData({ ...formData, action: v })}
               multiline
             />
+            
             <FormInput
               label="Description"
               value={formData.description}
@@ -239,7 +253,7 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, onEdit, onSubmit }) {
               onChange={(v) => setFormData({ ...formData, amount: v })}
               icon={<IndianRupee size={16} />}
             />
-
+            
             <DateSelect
               label="Agreement Date"
               value={formData.agreementDate}
