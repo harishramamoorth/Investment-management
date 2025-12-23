@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { StatsCard } from "@/components/dashboard/StatsCard";
 import ReportDownloader from "@/components/Report/ReportDownloader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ReceiptIndianRupee, Tags, User, Calendar, TrendingUp, Clock, CheckCircle, XCircle, Repeat, IndianRupee, RefreshCw } from "lucide-react";
+import { ReceiptIndianRupee, Tags, User, Calendar, TrendingUp, Clock, CheckCircle, XCircle, Repeat, IndianRupee, RefreshCw, FileText, RotateCcw } from "lucide-react";
 import { useData } from "@/context/DataContext";
 import { useAuth } from "@/context/AuthContext";
 import BarChartOverview from "@/components/dashboard/BarCharOverview";
@@ -130,6 +130,29 @@ function InvestorDetail() {
       cell: (info) => info.getValue()?.toString().slice(0, 50) || "-",
     },
     {
+      accessorKey: "reinvested",
+      header: "Reinvested",
+      cell: (info) => {
+        const value = info.getValue();
+        if (value === true || value === "true") return "Yes";
+        if (value === false || value === "false") return "No";
+        return "N/A";
+      },
+    },
+    {
+      accessorKey: "reinvestedAmount",
+      header: "Reinvested Amount",
+      cell: (info) => {
+        const amount = info.getValue();
+        return formatCurrency(amount) || "N/A";
+      },
+    },
+    {
+      accessorKey: "reinvestedDescription",
+      header: "Reinvestment Description",
+      cell: (info) => info.getValue()?.toString().slice(0, 50) || "-",
+    },
+    {
       accessorKey: "paymentStatus",
       header: "Payment Status",
       cell: (info) => {
@@ -183,22 +206,32 @@ function InvestorDetail() {
       cell: (info) => {
         const investment = info.row.original;
         const isMatured = checkIfMatured(investment.maturityDate);
+        const isReinvested = getIsReinvested(investment);
+        
         return (
-          <div className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${
-            isMatured 
-              ? 'bg-red-100 text-red-800 border border-red-200' 
-              : 'bg-green-100 text-green-800 border border-green-200'
-          }`}>
-            {isMatured ? (
-              <>
-                <XCircle className="w-3 h-3" />
-                <span>MATURED</span>
-              </>
-            ) : (
-              <>
-                <CheckCircle className="w-3 h-3" />
-                <span>ACTIVE</span>
-              </>
+          <div className="flex flex-col gap-1">
+            <div className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${
+              isMatured 
+                ? 'bg-red-100 text-red-800 border border-red-200' 
+                : 'bg-green-100 text-green-800 border border-green-200'
+            }`}>
+              {isMatured ? (
+                <>
+                  <XCircle className="w-3 h-3" />
+                  <span>MATURED</span>
+                </>
+              ) : (
+                <>
+                  <CheckCircle className="w-3 h-3" />
+                  <span>ACTIVE</span>
+                </>
+              )}
+            </div>
+            {isReinvested && (
+              <div className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 border border-blue-200">
+                <RotateCcw className="w-3 h-3" />
+                <span>REINVESTED</span>
+              </div>
             )}
           </div>
         );
@@ -221,7 +254,9 @@ function InvestorDetail() {
     total: 0,
     activeInvestments: 0,
     maturedInvestments: 0,
-    reinvestedInvestments: 0
+    reinvestedInvestments: 0,
+    totalReinvestedAmount: 0,
+    reinvestedInvestmentIds: [] // Added to track which investments are reinvested
   });
   const [investorInfo, setInvestorInfo] = useState(null);
   
@@ -235,57 +270,17 @@ function InvestorDetail() {
     return maturity < today;
   };
 
+  // Check if investment is reinvested using the new boolean field
+  const getIsReinvested = (investment) => {
+    return investment.reinvested === true || investment.reinvested === "true";
+  };
+
   // Calculate days remaining
   const calculateDaysRemaining = (maturityDate) => {
     const today = new Date();
     const maturity = new Date(maturityDate);
     const diffTime = maturity - today;
     return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
-  };
-
-  // Check if investment is reinvested (based on payment status or description)
-  const checkIfReinvested = (investment) => {
-    // Check payment status for reinvestment keywords
-    if (investment.paymentStatus) {
-      const status = investment.paymentStatus.toLowerCase();
-      if (
-        status.includes("reinvest") || 
-        status.includes("re-invest") ||
-        status.includes("rollover") ||
-        status.includes("roll-over") ||
-        status.includes("continue")
-      ) {
-        return true;
-      }
-    }
-    
-    // Check action field
-    if (investment.action) {
-      const action = investment.action.toLowerCase();
-      if (
-        action.includes("reinvest") ||
-        action.includes("re-invest") ||
-        action.includes("rollover") ||
-        action.includes("continue")
-      ) {
-        return true;
-      }
-    }
-    
-    // Check description field
-    if (investment.description) {
-      const desc = investment.description.toLowerCase();
-      if (
-        desc.includes("reinvest") ||
-        desc.includes("re-invest") ||
-        desc.includes("rollover") ||
-        desc.includes("continuation")
-      ) {
-        return true;
-      }
-    }
-    
-    return false;
   };
 
   // -----------------------
@@ -321,10 +316,12 @@ function InvestorDetail() {
       const uniqueInvestments = Object.values(
         investorData.reduce((acc, inv) => {
           if (!acc[inv.investId]) {
+            const isReinvested = getIsReinvested(inv);
             acc[inv.investId] = { 
               amount: inv.amount || 0,
               maturityDate: inv.maturityDate,
-              isReinvested: checkIfReinvested(inv)
+              isReinvested: isReinvested,
+              reinvestedAmount: isReinvested ? (inv.reinvestedAmount || 0) : 0
             };
           }
           return acc;
@@ -349,9 +346,18 @@ function InvestorDetail() {
         checkIfMatured(inv.maturityDate)
       ).length;
       
-      const reinvestedCount = uniqueInvestments.filter(inv => 
-        inv.isReinvested
-      ).length;
+      // Get unique reinvested investment IDs
+      const reinvestedInvestmentIds = [...new Set(
+        investorData
+          .filter(inv => getIsReinvested(inv))
+          .map(inv => inv.investId)
+      )];
+      
+      const reinvestedCount = reinvestedInvestmentIds.length;
+      
+      const totalReinvestedAmount = investorData
+        .filter(inv => getIsReinvested(inv))
+        .reduce((sum, inv) => sum + (inv.reinvestedAmount || 0), 0);
 
       setStats({
         totalInvestment,
@@ -359,7 +365,9 @@ function InvestorDetail() {
         total: totalInvestment + totalReturns,
         activeInvestments: activeCount,
         maturedInvestments: maturedCount,
-        reinvestedInvestments: reinvestedCount
+        reinvestedInvestments: reinvestedCount,
+        totalReinvestedAmount,
+        reinvestedInvestmentIds
       });
 
       return;
@@ -374,11 +382,13 @@ function InvestorDetail() {
     const unique = Object.values(
       list.reduce((acc, inv) => {
         if (!acc[inv.investId]) {
+          const isReinvested = getIsReinvested(inv);
           acc[inv.investId] = {
             amount: inv.amount || 0,
             consolidatedProfit: inv.consolidatedProfit || 0,
             maturityDate: inv.maturityDate,
-            isReinvested: checkIfReinvested(inv)
+            isReinvested: isReinvested,
+            reinvestedAmount: isReinvested ? (inv.reinvestedAmount || 0) : 0
           };
         }
         return acc;
@@ -396,9 +406,18 @@ function InvestorDetail() {
       checkIfMatured(inv.maturityDate)
     ).length;
     
-    const reinvestedCount = unique.filter(inv => 
-      inv.isReinvested
-    ).length;
+    // Get unique reinvested investment IDs for selected FY
+    const reinvestedInvestmentIds = [...new Set(
+      list
+        .filter(inv => getIsReinvested(inv))
+        .map(inv => inv.investId)
+    )];
+    
+    const reinvestedCount = reinvestedInvestmentIds.length;
+    
+    const totalReinvestedAmount = list
+      .filter(inv => getIsReinvested(inv))
+      .reduce((sum, inv) => sum + (inv.reinvestedAmount || 0), 0);
 
     setStats({
       totalInvestment,
@@ -406,7 +425,9 @@ function InvestorDetail() {
       total: totalInvestment + totalReturns,
       activeInvestments: activeCount,
       maturedInvestments: maturedCount,
-      reinvestedInvestments: reinvestedCount
+      reinvestedInvestments: reinvestedCount,
+      totalReinvestedAmount,
+      reinvestedInvestmentIds
     });
   }, [selectedFY, individualSummaryContext]);
 
@@ -467,7 +488,7 @@ function InvestorDetail() {
             <div>
               <h2 className="text-2xl font-bold">{investorInfo.name}</h2>
               <p className="text-muted-foreground">
-                Investor ID: {investorInfo.customId || "N/A"} 
+                
               </p>
               <div className="flex items-center gap-4 mt-2">
                 <div className="flex items-center gap-2">
@@ -517,6 +538,9 @@ function InvestorDetail() {
               { header: "Investor Name", key: "investorId.name" },
               { header: "Date of Investment", key: "date", type: "date" },
               { header: "Investment Amount", key: "amount" },
+              { header: "Reinvested", key: "reinvested" },
+              { header: "Reinvested Amount", key: "reinvestedAmount" },
+              { header: "Reinvestment Description", key: "reinvestedDescription" },
               { header: "Date of Agreement", key: "agreementDate", type: "date" },
               { header: "Lockin Years", key: "lockinYears"},
               { header: "Maturity Date", key: "maturityDate", type: "date"},
@@ -534,7 +558,7 @@ function InvestorDetail() {
         </div>
       </div>
 
-      {/* Stats Cards */}
+      {/* Stats Cards - UPDATED: Show count for Reinvested, not amount */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-6">
         <StatsCard
           title={`Total Investment ${selectedFY === "ALL" ? "" : "in " + selectedFY}`}
@@ -567,7 +591,7 @@ function InvestorDetail() {
           title="Reinvested"
           value={stats.reinvestedInvestments}
           icon={<RefreshCw className="w-5 h-5 text-blue-600" />}
-          description="Rolled Over"
+          description={`${stats.reinvestedInvestmentIds.join(", ") || "None"}`}
         />
       </div>
 
@@ -595,7 +619,7 @@ function InvestorDetail() {
               const latestInvestment = sortedInvestments[sortedInvestments.length - 1];
               const isMatured = checkIfMatured(latestInvestment.maturityDate);
               const daysRemaining = calculateDaysRemaining(latestInvestment.maturityDate);
-              const isReinvested = checkIfReinvested(latestInvestment);
+              const hasAnyReinvestment = sortedInvestments.some(inv => getIsReinvested(inv));
               
               // Calculate totals for this investment across all years
               const totalInvestment = latestInvestment.amount || 0;
@@ -638,10 +662,10 @@ function InvestorDetail() {
                               )}
                             </div>
                             
-                            {/* Reinvestment Badge */}
-                            {isReinvested && (
+                            {/* Reinvestment Badge - Show if ANY year has reinvestment */}
+                            {hasAnyReinvestment && (
                               <div className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 border border-blue-200">
-                                <Repeat className="w-3 h-3" />
+                                <RotateCcw className="w-3 h-3" />
                                 <span>REINVESTED</span>
                               </div>
                             )}
@@ -684,25 +708,12 @@ function InvestorDetail() {
                           <p className="font-bold text-lg">{latestInvestment.shareRatio}%</p>
                         </div>
                       </div>
-                      
-                      {/* Reinvestment Notice */}
-                      {isReinvested && (
-                        <div className="mt-3 p-2 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded flex items-center gap-2">
-                          <Repeat className="w-4 h-4 text-blue-600" />
-                          <div className="text-sm">
-                            <span className="font-medium text-blue-700 dark:text-blue-300">Reinvestment Status:</span>
-                            <span className="ml-2">
-                              This investment has been reinvested. Principal amount continues to earn returns.
-                            </span>
-                          </div>
-                        </div>
-                      )}
                     </div>
 
                     {/* Year-wise Details */}
                     <div className="space-y-3">
                       {sortedInvestments.map((investment, index) => {
-                        const yearReinvested = checkIfReinvested(investment);
+                        const yearReinvested = getIsReinvested(investment);
                         return (
                           <div key={`${investId}-${investment.yearSummaryId.year}`} 
                                className={`p-3 border rounded-lg ${index % 2 === 0 ? 'bg-gray-50 dark:bg-gray-800' : 'bg-white dark:bg-gray-900'} ${
@@ -713,7 +724,7 @@ function InvestorDetail() {
                                 <h5 className="font-medium text-sm">FY: {investment.yearSummaryId.year}</h5>
                                 {yearReinvested && (
                                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
-                                    <Repeat className="w-2.5 h-2.5" />
+                                    <RotateCcw className="w-2.5 h-2.5" />
                                     Reinvested
                                   </span>
                                 )}
@@ -742,6 +753,26 @@ function InvestorDetail() {
                                   <span className="font-medium ml-1">{investment.returnsOnInvestment || 0}%</span>
                                 </div>
                               </div>
+                              
+                              {/* Reinvestment details for this year - EXACTLY LIKE YOUR MOCKUP */}
+                              {yearReinvested && (
+                                <div className="mt-2 pt-2 border-t border-blue-100">
+                                  <div className="flex items-center gap-2 mb-1">
+                                    <RotateCcw className="w-3 h-3 text-blue-600" />
+                                    <p className="text-xs text-blue-700 dark:text-blue-300 font-medium">Reinvestment for this year</p>
+                                  </div>
+                                  {investment.reinvestedAmount > 0 && (
+                                    <p className="text-xs text-blue-600 dark:text-blue-400">
+                                      Amount: {formatCurrency(investment.reinvestedAmount)}
+                                    </p>
+                                  )}
+                                  {investment.reinvestedDescription && (
+                                    <p className="text-xs text-blue-600 dark:text-blue-400 truncate">
+                                      {investment.reinvestedDescription}
+                                    </p>
+                                  )}
+                                </div>
+                              )}
                               
                               {/* Payment Status for this year */}
                               {investment.paymentStatus && (
@@ -806,22 +837,6 @@ function InvestorDetail() {
                         </div>
                       )}
                       
-                      {/* Reinvestment Details */}
-                      {isReinvested && (
-                        <div className="p-2 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded">
-                          <div className="flex items-center gap-2">
-                            <Repeat className="w-4 h-4 text-blue-600" />
-                            <div>
-                              <p className="text-sm font-medium text-blue-700 dark:text-blue-300">Reinvestment Details:</p>
-                              <p className="text-xs text-muted-foreground">
-                                Principal amount of {formatCurrency(latestInvestment?.amount)} continues to earn returns.
-                                {latestInvestment.action && ` Action: ${latestInvestment.action}`}
-                              </p>
-                            </div>
-                          </div>
-                        </div>
-                      )}
-                      
                       {/* Action Required field - show from latest year */}
                       <div className="flex items-start gap-2 text-muted-foreground">
                         <ReceiptIndianRupee className="w-4 h-4 mt-1" />
@@ -848,6 +863,7 @@ function InvestorDetail() {
             year: x.yearSummaryId.year,
             investment: x.amount || 0,
             consolidatedProfit: x.consolidatedProfit || 0,
+            reinvestedAmount: x.reinvestedAmount || 0,
           })).sort((a, b) => {
             const yearA = parseInt(a.year.split("-")[0]);
             const yearB = parseInt(b.year.split("-")[0]);
@@ -855,18 +871,18 @@ function InvestorDetail() {
           });
 
           // Get latest investment to check status
-          const latestInvestment = investmentGroups[investId][0];
+          const latestInvestment = investmentGroups[investId][investmentGroups[investId].length - 1];
           const isMatured = checkIfMatured(latestInvestment.maturityDate);
-          const isReinvested = checkIfReinvested(latestInvestment);
+          const hasAnyReinvestment = investmentGroups[investId].some(inv => getIsReinvested(inv));
 
           return (
             <Card key={investId} className="p-6">
               <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                 <div className="flex items-center gap-3">
                   <h3 className="text-xl font-semibold">Performance - {investId}</h3>
-                  {isReinvested && (
+                  {hasAnyReinvestment && (
                     <div className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 border border-blue-200">
-                      <Repeat className="w-3 h-3" />
+                      <RotateCcw className="w-3 h-3" />
                       <span>REINVESTED</span>
                     </div>
                   )}
@@ -901,14 +917,27 @@ function InvestorDetail() {
                     name: "Returns",
                   },
                 ]}
+                extraTooltipFields={[
+                  { key: "reinvestedAmount", name: "Reinvested", formatter: formatCurrency }
+                ]}
               />
-              {isReinvested && (
+              {hasAnyReinvestment && (
                 <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded">
                   <div className="flex items-center gap-2">
-                    <Repeat className="w-4 h-4 text-blue-600" />
-                    <p className="text-sm text-blue-700 dark:text-blue-300">
-                      <span className="font-medium">Reinvestment Note:</span> This investment shows continuous returns as principal has been reinvested.
-                    </p>
+                    <RotateCcw className="w-4 h-4 text-blue-600" />
+                    <div>
+                      <p className="text-sm font-medium text-blue-700 dark:text-blue-300">Reinvestment Status</p>
+                      <p className="text-xs text-blue-600 dark:text-blue-400">
+                        {latestInvestment.reinvestedAmount > 0 
+                          ? `Reinvested amount: ${formatCurrency(latestInvestment.reinvestedAmount)}` 
+                          : `Principal amount continues to earn returns`}
+                      </p>
+                      {latestInvestment.reinvestedDescription && (
+                        <p className="text-xs text-blue-600 dark:text-blue-400 mt-1">
+                          {latestInvestment.reinvestedDescription}
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </div>
               )}

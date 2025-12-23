@@ -25,7 +25,11 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, onEdit, onSubmit }) {
     description: "",
     action: "",
     paymentStatus: "",
-    reinvested: "", // Fixed: removed extra quote
+     reinvested: " ",  
+    // Changed from "" to false (boolean)
+  reinvestedAmount: "",  // Added new field
+  reinvestedDescription: "",
+    // Fixed: removed extra quote
   };
 
   const [formData, setFormData] = useState(emptyForm);
@@ -117,7 +121,10 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, onEdit, onSubmit }) {
       description: clean(editIndSummary.description),
       action: clean(editIndSummary.action),
       paymentStatus: clean(editIndSummary.paymentStatus),
-      reinvested: clean(editIndSummary.reinvested) // Fixed: removed extra quote
+       reinvested: editIndSummary.reinvested , 
+  // Handle boolean
+    reinvestedAmount: clean(editIndSummary.reinvestedAmount || ""),  // Added
+    reinvestedDescription: clean(editIndSummary.reinvestedDescription || ""), 
     });
   }, [editIndSummary]);
 
@@ -127,11 +134,19 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, onEdit, onSubmit }) {
     setErrors({});
   };
 
+ const validateForm = () => {
+    const newErrors = {};
+
+    if (!formData.investorId) newErrors.investorId = ' Investor Name is required';
+    
+    setErrors(newErrors);
+    return Object.keys(newErrors).length === 0;
+  };
   // -------------- Form submit --------------
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (btnLoading) return;
-
+if (validateForm()) {
     setBtnLoading(true);
 
     const payload = {
@@ -143,6 +158,7 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, onEdit, onSubmit }) {
       maturityDate: formData.maturityDate
         ? formData.maturityDate.toISOString().split("T")[0]
         : "",
+           
     };
 
     try {
@@ -161,6 +177,7 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, onEdit, onSubmit }) {
       onClose();
       setBtnLoading(false);
     }
+  }
   };
 
   const handleCancel = () => {
@@ -189,9 +206,12 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, onEdit, onSubmit }) {
               value={formData.investorId}
               onChange={(value) => setFormData({ ...formData, investorId: value })}
               searchable
+              required
+                error={errors.investorId}
             />
             
             {/* Add Reinvested Dropdown */}
+             {/* Reinvested Dropdown */}
             <DropdownSelect
               label="Reinvested"
               options={[
@@ -199,9 +219,53 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, onEdit, onSubmit }) {
                 { value: false, label: "No" }
               ]}
               value={formData.reinvested}
-              onChange={(value) => setFormData({ ...formData, reinvested: value })}
+              onChange={(value) => {
+                const newData = { ...formData, reinvested: value };
+                // Clear reinvestment fields when switching to "No"
+                if (value === false) {
+                  newData.reinvestedAmount = "";
+                  newData.reinvestedDescription = "";
+                }
+                setFormData(newData);
+              }}
             />
 
+            {/* Conditionally show reinvestment fields when "Yes" is selected */}
+            {formData.reinvested === true && (
+              <>
+                <FormInput
+                  label="Reinvested Amount"
+                  type="number"
+                  value={formData.reinvestedAmount || ""}
+                  onChange={(v) => setFormData({ ...formData, reinvestedAmount: v })}
+                  icon={<IndianRupee size={16} />}
+                  placeholder="Enter reinvested amount"
+                />
+
+                <FormInput
+                  label="Reinvestment Description"
+                  value={formData.reinvestedDescription || ""}
+                  onChange={(v) => setFormData({ ...formData, reinvestedDescription: v })}
+                  placeholder="Describe the reinvestment"
+                  multiline
+                  rows={3}
+                />
+              </>
+            )}
+             {formData.reinvested === false  &&(
+              <>
+               
+
+                <FormInput
+                  label="Reinvestment Description"
+                  value={formData.reinvestedDescription || ""}
+                  onChange={(v) => setFormData({ ...formData, reinvestedDescription: v })}
+                  placeholder="Describe the reinvestment"
+                  multiline
+                  rows={3}
+                />
+              </>
+            )}
             {/* Financial Year */}
             <DropdownSelect
               label="Financial Year"
