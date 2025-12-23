@@ -1,81 +1,22 @@
-import { useEffect, useMemo, useState } from "react";
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
+import React, { useEffect, useState } from "react";
 import { StatsCard } from "@/components/dashboard/StatsCard";
-import { 
-  Plus, 
-  Search, 
-  Edit,
-  Trash2,
-  ReceiptIndianRupee,
-  Tags
-} from "lucide-react";
-import ViewToggleSwitch from "@/components/Toggle/ViewToggleSwitch";
-import { useNavigate } from "react-router-dom";
-import DataTable from "@/components/Table/DataTable";
-import AddIndSummary from "@/components/models/AddIndSummary";
-import { useData } from "@/context/DataContext";
-import API from "@/axios";
 import ReportDownloader from "@/components/Report/ReportDownloader";
-import {
-  AlertDialog,
-  AlertDialogContent,
-  AlertDialogHeader,
-  AlertDialogFooter,
-  AlertDialogTitle,
-  AlertDialogDescription,
-  AlertDialogCancel,
-  AlertDialogAction,
-} from "@/components/ui/alert-dialog";
-import {
-  Dialog,
-  DialogContent,
-  DialogHeader,
-  DialogTitle,
-  DialogDescription,
-} from "@/components/ui/dialog"
-import FilterComp from "../../components/filter/FilterComp";
-import BarChartOverview from "../../components/dashboard/BarCharOverview";
+import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
+import { ReceiptIndianRupee, Tags, User, Calendar, TrendingUp, Clock, CheckCircle, XCircle, Repeat, IndianRupee, RefreshCw } from "lucide-react";
+import { useData } from "@/context/DataContext";
+import { useAuth } from "@/context/AuthContext";
+import BarChartOverview from "@/components/dashboard/BarCharOverview";
+import { useParams } from "react-router-dom";
+import ViewToggleSwitch from "@/components/Toggle/ViewToggleSwitch";
+import DataTable from "@/components/Table/DataTable";
 
-
-function IndvidualSummary() {
-  // ---------------------
-  // Column definitions (unchanged)
-  // ---------------------
-  const fySummaryColumns = [
-    {
-      id: "actions",
-      header: "Actions",
-      cell: ({ row }) => (
-        <div className="flex gap-2">
-          <Button
-            size="icon"
-            variant="default"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleEdit(row.original);
-            }}
-          >
-            <Edit className="w-4 h-4" />
-          </Button>
-          <Button
-            size="icon"
-            variant="destructive"
-            onClick={(e) => {
-              e.stopPropagation();
-              handleDeleteClick(row.original._id);
-            }}
-          >
-            <Trash2 className="w-4 h-4" />
-          </Button>
-        </div>
-      ),
-    },
+function Investment() {
+  
+  const investmentColumns = [
     { accessorKey: "investId", header: "Investment ID" },
     {
       accessorKey: "yearSummaryId",
-      header: "Summary title",
+      header: "Financial Year",
       cell: (info) => {
         const summary = info.getValue();
         return summary?.year || "N/A";
@@ -102,16 +43,6 @@ function IndvidualSummary() {
           month: "short",
           day: "numeric",
         });
-      },
-    },
-      {
-      accessorKey: "reinvested",
-      header: "Reinvested",
-      cell: (info) => {
-        const value = info.getValue();
-        if (value === true || value === "true") return "Yes";
-        if (value === false || value === "false") return "No";
-        return "N/A";
       },
     },
     {
@@ -198,592 +129,795 @@ function IndvidualSummary() {
       header: "Description",
       cell: (info) => info.getValue()?.toString().slice(0, 50) || "-",
     },
+    {
+      accessorKey: "paymentStatus",
+      header: "Payment Status",
+      cell: (info) => {
+        const status = info.getValue();
+        if (!status) return "N/A";
+        
+        // Parse the payment status from database
+        const statusParts = status.split("|");
+        const returnStatus = statusParts[0]?.trim();
+        const principalStatus = statusParts[1]?.trim();
+        
+        const isAccumulating = returnStatus?.includes("ACCUMULATING");
+        const isLocked = principalStatus?.includes("LOCKED-IN");
+        
+        return (
+          <div className="flex flex-col gap-1">
+            <div className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium ${
+              isAccumulating 
+                ? 'bg-blue-100 text-blue-800 border border-blue-200' 
+                : 'bg-gray-100 text-gray-800 border border-gray-200'
+            }`}>
+              {returnStatus || "N/A"}
+            </div>
+            <div className={`inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium ${
+              isLocked 
+                ? 'bg-purple-100 text-purple-800 border border-purple-200' 
+                : 'bg-gray-100 text-gray-800 border border-gray-200'
+            }`}>
+              {principalStatus || "N/A"}
+            </div>
+          </div>
+        );
+      },
+    },
+    {
+      accessorKey: "action",
+      header: "Action Required",
+      cell: (info) => {
+        const action = info.getValue();
+        if (!action) return "-";
+        return (
+          <div className="text-sm text-muted-foreground max-w-xs">
+            {action}
+          </div>
+        );
+      },
+    },
+    {
+      id: "status",
+      header: "Status",
+      cell: (info) => {
+        const investment = info.row.original;
+        const isMatured = checkIfMatured(investment.maturityDate);
+        return (
+          <div className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${
+            isMatured 
+              ? 'bg-red-100 text-red-800 border border-red-200' 
+              : 'bg-green-100 text-green-800 border border-green-200'
+          }`}>
+            {isMatured ? (
+              <>
+                <XCircle className="w-3 h-3" />
+                <span>MATURED</span>
+              </>
+            ) : (
+              <>
+                <CheckCircle className="w-3 h-3" />
+                <span>ACTIVE</span>
+              </>
+            )}
+          </div>
+        );
+      },
+    },
   ];
-
-  // ---------------------
-  // State & Context
-  // ---------------------
-  const { individualSummaryContext, setIndividualSummaryContext, investorContext, summaryContext } = useData();
-  const [fySummary, setFySummary] = useState([]); // filtered results displayed
-  const [allFySummary, setAllFySummary] = useState([]); // raw original
-  const [investorOptions, setInvestorOptions] = useState([]); // for investor filter
-  const [fOptions,setFOptions] = useState([]);
-  const [fyOptions, setFyOptions] = useState([]); // for FY filter (labels)
-  const [investorStats, setInvestorStats] = useState(null);
+  
+  const { individualSummaryContext } = useData();
+  // const { id } = useParams();
+  const {user} = useAuth();
+  const [filteredList, setFilteredList] = useState([]);
+  const [financialYears, setFinancialYears] = useState([]);
+  const [selectedFY, setSelectedFY] = useState("");
+  const [fullList, setFullList] = useState([]);
   const [view, setView] = useState("card");
   const [globalFilter, setGlobalFilter] = useState("");
-  const [showModal, setShowModal] = useState(false);
-  const [editFySummary, setEditFySummary] = useState(null);
-  const [infoDialog, setInfoDialog] = useState({ open: false, type: "", message: "" });
-  const [confirmDialog, setConfirmDialog] = useState({ open: false, projectId: null });
-  // filterValues: { fySummary: Array<string> OR "ALL" , investor: Array<string> }
-  const [filterValues, setFilterValues] = useState({ fySummary: [], investor: [] });
-  const navigate = useNavigate();
-
+  const [stats, setStats] = useState({
+    totalInvestment: 0,
+    totalReturns: 0,
+    total: 0,
+    activeInvestments: 0,
+    maturedInvestments: 0,
+    reinvestedInvestments: 0
+  });
+  const [investorInfo, setInvestorInfo] = useState(null);
+  
   const handleToggle = (newView) => setView(newView);
-
-  const ALL_YEARS_VALUE = "ALL"; // special UI value for All Years
-
-  const getCurrentFinancialYear = () => {
+  
+  // Check if investment is matured
+  const checkIfMatured = (maturityDate) => {
+    if (!maturityDate) return false;
     const today = new Date();
-    const year = today.getFullYear();
-    return `${year - 1}-${year}`;
+    const maturity = new Date(maturityDate);
+    return maturity < today;
   };
 
-  // ---------------------
-  // Init: load contexts and options
-  // ---------------------
-  useEffect(() => {
-    // Keep a copy of raw data
-    setAllFySummary(individualSummaryContext || []);
+  // Calculate days remaining
+  const calculateDaysRemaining = (maturityDate) => {
+    const today = new Date();
+    const maturity = new Date(maturityDate);
+    const diffTime = maturity - today;
+    return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
+  };
 
-    // If there's a current financial year in summaryContext, default to showing it
-    const currentFYLabel = getCurrentFinancialYear();
-    const currentFyObject = (summaryContext || []).find((s) => s.year === currentFYLabel);
-
-    if (currentFyObject) {
-      const filtered = (individualSummaryContext || []).filter(
-        (item) => item?.yearSummaryId?._id === currentFyObject._id
-      );
-      setFySummary(filtered);
-      setFilterValues({ fySummary: [currentFYLabel], investor: [] });
-    } else {
-      // fallback: show all
-      setFySummary(individualSummaryContext || []);
-      setFilterValues({ fySummary: [], investor: [] });
+  // Check if investment is reinvested (based on payment status or description)
+  const checkIfReinvested = (investment) => {
+    // Check payment status for reinvestment keywords
+    if (investment.paymentStatus) {
+      const status = investment.paymentStatus.toLowerCase();
+      if (
+        status.includes("reinvest") || 
+        status.includes("re-invest") ||
+        status.includes("rollover") ||
+        status.includes("roll-over") ||
+        status.includes("continue")
+      ) {
+        return true;
+      }
     }
+    
+    // Check action field
+    if (investment.action) {
+      const action = investment.action.toLowerCase();
+      if (
+        action.includes("reinvest") ||
+        action.includes("re-invest") ||
+        action.includes("rollover") ||
+        action.includes("continue")
+      ) {
+        return true;
+      }
+    }
+    
+    // Check description field
+    if (investment.description) {
+      const desc = investment.description.toLowerCase();
+      if (
+        desc.includes("reinvest") ||
+        desc.includes("re-invest") ||
+        desc.includes("rollover") ||
+        desc.includes("continuation")
+      ) {
+        return true;
+      }
+    }
+    
+    return false;
+  };
 
-    fetchOptions();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [individualSummaryContext, investorContext, summaryContext]);
-
-  const fetchOptions = () => {
-    setInvestorOptions(
-      (investorContext || []).map((inv) => ({
-        value: inv?._id,
-        label: inv?.name,
-      }))
+  // -----------------------
+  //  LOAD USER INVESTMENTS
+  // -----------------------
+  useEffect(() => {
+    const all = individualSummaryContext.filter(
+      (i) => i.investorId._id === user.investorId
     );
-    setFOptions(
-      (summaryContext || []).map((s) => ({
-        value: s?._id,
-        label: s?.year,
-      }))
+
+    setFullList(all);
+
+    const years = [...new Set(all.map((x) => x.yearSummaryId.year))].sort();
+    setFinancialYears(years);
+
+    if (!selectedFY) setSelectedFY("ALL");
+
+    if (all.length > 0) {
+      setInvestorInfo(all[0].investorId);
+    }
+  }, [individualSummaryContext]);
+
+  useEffect(() => {
+    if (!selectedFY || !individualSummaryContext) return;
+
+    const investorData = individualSummaryContext.filter(
+      (i) => i.investorId._id === user.investorId
     );
 
-    // fyOptions will be array of year strings, sorted newest-first
-    const fyLabels = (summaryContext || [])
-      .map((s) => s?.year)
-      .filter(Boolean)
-      .sort((a, b) => {
-        // try to sort by first year numeric if format "2023-2024"
-        const aStart = parseInt(a.split("-")[0]) || 0;
-        const bStart = parseInt(b.split("-")[0]) || 0;
-        return bStart - aStart;
+    if (selectedFY === "ALL") {
+      setFilteredList(investorData);
+
+      const uniqueInvestments = Object.values(
+        investorData.reduce((acc, inv) => {
+          if (!acc[inv.investId]) {
+            acc[inv.investId] = { 
+              amount: inv.amount || 0,
+              maturityDate: inv.maturityDate,
+              isReinvested: checkIfReinvested(inv)
+            };
+          }
+          return acc;
+        }, {})
+      );
+
+      const totalInvestment = uniqueInvestments.reduce(
+        (t, x) => t + x.amount,
+        0
+      );
+
+      const totalReturns = investorData.reduce(
+        (t, x) => t + (x.consolidatedProfit || 0),
+        0
+      );
+
+      const activeCount = uniqueInvestments.filter(inv => 
+        !checkIfMatured(inv.maturityDate)
+      ).length;
+      
+      const maturedCount = uniqueInvestments.filter(inv => 
+        checkIfMatured(inv.maturityDate)
+      ).length;
+      
+      const reinvestedCount = uniqueInvestments.filter(inv => 
+        inv.isReinvested
+      ).length;
+
+      setStats({
+        totalInvestment,
+        totalReturns,
+        total: totalInvestment + totalReturns,
+        activeInvestments: activeCount,
+        maturedInvestments: maturedCount,
+        reinvestedInvestments: reinvestedCount
       });
 
-    setFyOptions(fyLabels);
-  };
-
-  // ---------------------
-  // Add / Edit / Delete handlers (kept logic, small fixes)
-  // ---------------------
-  const handleAddFySummary = async (summaryData) => {
-    try {
-      const investor = investorOptions.find((m) => m.value === summaryData?.investorId);
-      const fYear= fOptions.find((f)=> f.value === summaryData?.yearSummaryId);
-      const newSummary = {
-        ...summaryData,
-        investorId: { _id: summaryData?.investorId, name:investor?.label || "" },
-        yearSummaryId:{_id: summaryData?.yearSummaryId, year:fYear?.label ||""},
-      };
-      setFySummary((prev) => [...prev, newSummary]);
-      setAllFySummary((prev) => [...prev, newSummary]);
-      setIndividualSummaryContext((prev) => [...prev, newSummary]);
-    } catch (error) {
-      console.error("Error adding summary:", error);
+      return;
     }
+
+    const list = investorData.filter(
+      (i) => i.yearSummaryId.year === selectedFY
+    );
+
+    setFilteredList(list);
+
+    const unique = Object.values(
+      list.reduce((acc, inv) => {
+        if (!acc[inv.investId]) {
+          acc[inv.investId] = {
+            amount: inv.amount || 0,
+            consolidatedProfit: inv.consolidatedProfit || 0,
+            maturityDate: inv.maturityDate,
+            isReinvested: checkIfReinvested(inv)
+          };
+        }
+        return acc;
+      }, {})
+    );
+
+    const totalInvestment = unique.reduce((t, x) => t + x.amount, 0);
+    const totalReturns = unique.reduce((t, x) => t + x.consolidatedProfit, 0);
+    
+    const activeCount = unique.filter(inv => 
+      !checkIfMatured(inv.maturityDate)
+    ).length;
+    
+    const maturedCount = unique.filter(inv => 
+      checkIfMatured(inv.maturityDate)
+    ).length;
+    
+    const reinvestedCount = unique.filter(inv => 
+      inv.isReinvested
+    ).length;
+
+    setStats({
+      totalInvestment,
+      totalReturns,
+      total: totalInvestment + totalReturns,
+      activeInvestments: activeCount,
+      maturedInvestments: maturedCount,
+      reinvestedInvestments: reinvestedCount
+    });
+  }, [selectedFY, individualSummaryContext]);
+
+  // Group investments by investId
+  const investmentGroups = fullList.reduce((acc, item) => {
+    if (!acc[item.investId]) acc[item.investId] = [];
+    acc[item.investId].push(item);
+    return acc;
+  }, {});
+
+  // Get unique investment groups based on selected FY
+  const getFilteredInvestmentGroups = () => {
+    if (selectedFY === "ALL") {
+      return investmentGroups;
+    }
+    
+    const filteredGroups = {};
+    Object.keys(investmentGroups).forEach(investId => {
+      const filteredYears = investmentGroups[investId].filter(
+        item => item.yearSummaryId.year === selectedFY
+      );
+      if (filteredYears.length > 0) {
+        filteredGroups[investId] = filteredYears;
+      }
+    });
+    return filteredGroups;
   };
 
-  const handleEditFySummary = async (updated) => {
-    const investor = investorOptions.find((m) => m.value === updated?.investorId);
-    const fYear= fOptions.find((f)=> f.value ===updated?.yearSummaryId);
-    const updatedSummary = {
-      ...updated,
-      investorId: { _id: updated?.investorId, name: investor?.label || "" },
-      yearSummaryId:{_id:updated?.yearSummaryId,year:fYear?.label ||""},
-    };
-    setFySummary((prev) => prev.map((s) => (s._id === updated._id ? updatedSummary : s)));
-    setAllFySummary((prev) => prev.map((s) => (s._id === updated._id ? updatedSummary : s)));
-    setIndividualSummaryContext((prev) => prev.map((s) => (s._id === updated._id ? updatedSummary : s)));
-    setEditFySummary(null);
-    setShowModal(false);
-  };
-
-  const handleEdit = (summary) => {
-    setEditFySummary(summary);
-    setShowModal(true);
-  };
-
-  const handleRowClick = (row) => {
-    // navigate(`/summary/${row._id}`);
-  };
-
-  const formatDate = (dateString) => {
-    if (!dateString) return "N/A";
-    const date = new Date(dateString);
-    if (isNaN(date.getTime())) return "N/A";
-    return date.toLocaleDateString("en-US", { year: "numeric", month: "short", day: "numeric" });
-  };
-
-  const formatCurrency = (amount) => {
-    return new Intl.NumberFormat("en-IN", {
+  const formatCurrency = (amount) =>
+    new Intl.NumberFormat("en-IN", {
       style: "currency",
       currency: "INR",
       minimumFractionDigits: 0,
       maximumFractionDigits: 0,
     }).format(amount);
-  };
 
-  const handleDeleteClick = (id) => setConfirmDialog({ open: true, projectId: id });
-
-  const handleDelete = async () => {
-    const id = confirmDialog.projectId;
-    setConfirmDialog({ open: false, projectId: null });
-    try {
-      await API.delete(`/individualSummary/${id}`);
-      setFySummary((prev) => prev.filter((s) => s._id !== id));
-      setAllFySummary((prev) => prev.filter((s) => s._id !== id));
-      setInfoDialog({ open: true, type: "success", message: "Summary deleted successfully." });
-    } catch (err) {
-      console.error(err);
-      setInfoDialog({ open: true, type: "error", message: "Failed to delete summary." });
-    }
-  };
-
-  // ---------------------
-  // Filtering logic
-  // - filters param structure:
-  //   { fySummary: Array<string> OR ["ALL"] OR [], investor: Array<string> OR [] }
-  // ---------------------
-  const applyFilters = (filters) => {
-    // Normalize filters
-    const fyFilter = Array.isArray(filters?.fySummary) ? filters.fySummary : filters?.fySummary ? [filters.fySummary] : [];
-    const investorFilter = Array.isArray(filters?.investor) ? filters.investor : filters?.investor ? [filters.investor] : [];
-
-    // If fyFilter contains ALL, treat as ALL and ignore other fy selections
-    const fyIsAll = fyFilter.includes(ALL_YEARS_VALUE);
-    const selectedFy = fyIsAll ? [] : fyFilter; // empty => means "no fy filtering / use all years" OR we detect ALL differently below
-
-    let filtered = [...allFySummary];
-
-    // FINANCIAL YEAR FILTER:
-    if (fyFilter.length > 0) {
-      if (fyIsAll) {
-        // "All Years" selected: do not filter out any years
-        filtered = [...allFySummary];
-      } else {
-        // filter by exact year label(s) (year stored in .yearSummaryId.year)
-        filtered = filtered.filter((p) => selectedFy.includes(p?.yearSummaryId?.year));
-      }
-    }
-
-    // INVESTOR FILTER: investor names provided as array (FilterComp passes labels)
-    if (investorFilter.length > 0) {
-      filtered = filtered.filter((p) => investorFilter.includes(p?.investorId?.name));
-    }
-
-   const uniqueByInvestId = Array.from(
-  new Map(filtered.map(item => [item.investId, item])).values()
-);
-
-// Stats should use unique investment IDs only
-const totalInvestment = uniqueByInvestId.reduce(
-  (sum, item) => sum + (item.amount || 0),
-  0
-);
-
-const totalReturns = uniqueByInvestId.reduce(
-  (sum, item) => sum + (item.consolidatedProfit || 0),
-  0
-);
-
-const total = totalInvestment + totalReturns;
-
-// Update stats
-setInvestorStats({
-  investors: investorFilter,
-  totalInvestment,
-  totalReturns,
-  total,
-});
-
-// Send full rows to UI (NOT deduped)
-setFySummary(filtered);
-    setFilterValues({
-      fySummary: fyIsAll ? [ALL_YEARS_VALUE] : selectedFy,
-      investor: investorFilter,
+  const formatDate = (dateString) => {
+    if (!dateString) return "N/A";
+    const date = new Date(dateString);
+    if (isNaN(date.getTime())) return "N/A";
+    return date.toLocaleDateString("en-US", {
+      year: "numeric",
+      month: "short",
+      day: "numeric",
     });
   };
 
-
-  const chartsByYear = useMemo(() => {
-  const fySelected = filterValues?.fySummary || [];
-  let yearsToRender = [];
-
-  if (fySelected.includes(ALL_YEARS_VALUE)) {
-    yearsToRender = fyOptions?.length
-      ? fyOptions.slice()
-      : Array.from(new Set(fySummary.map((s) => s?.yearSummaryId?.year).filter(Boolean)));
-  } else if (fySelected.length > 0) {
-    yearsToRender = fySelected.slice();
-  } else {
-    yearsToRender = Array.from(new Set(fySummary.map((s) => s?.yearSummaryId?.year).filter(Boolean)));
-  }
-
-  const result = yearsToRender.map((yearLabel) => {
-    const items = (fySummary || [])
-      .filter((r) => r?.yearSummaryId?.year === yearLabel)
-      .map((inv) => ({
-        year: yearLabel,
-        investId: inv?.investId,
-        consolidatedProfit: inv?.consolidatedProfit || 0,
-        investment: inv?.amount || 0,
-        investor:inv?.investorId?.name,
-      }));
-    return { year: yearLabel, items };
-  });
-
-  return result;
-}, [filterValues, fySummary, fyOptions]);
-
-  // ---------------------
-  // UI: FY multi-select control handlers
-  // We'll implement a simple <select multiple> with special ALL option
-  // ---------------------
-  const onFySelectChange = (e) => {
-    const selectedOptions = Array.from(e.target.selectedOptions).map((o) => o.value);
-    // If ALL selected, keep only ALL
-    if (selectedOptions.includes(ALL_YEARS_VALUE)) {
-      applyFilters({ ...filterValues, fySummary: [ALL_YEARS_VALUE] });
-    } else {
-      applyFilters({ ...filterValues, fySummary: selectedOptions });
-    }
-  };
-
-  // ---------------------
-  // UI: When FilterComp (investor multiselect) applies filters it will call onApplyFilters
-  // We'll expect it to pass object like { investor: ['Name A','Name B'] } and we keep previous fy selection
-  // ---------------------
-  const onApplyFilterComp = (filtersFromComp) => {
-    const merged = {
-      fySummary: filterValues?.fySummary || [],
-      investor: filtersFromComp?.investor || [],
-    };
-    applyFilters(merged);
-  };
-
-  // ---------------------
-  // Global filter search for table/card view
-  // ---------------------
-  const displayedCards = useMemo(() => {
-    const search = (globalFilter || "").toLowerCase();
-    if (!search) return fySummary;
-    return fySummary.filter((summary) => {
-      return (
-        (summary.year || "").toString().toLowerCase().includes(search) ||
-        (summary.customId || "").toString().toLowerCase().includes(search) ||
-        (summary.investorId?.name || "").toString().toLowerCase().includes(search)
-      );
-    });
-  }, [fySummary, globalFilter]);
-
-  // ---------------------
-  // Render
-  // ---------------------
   return (
-    <>
-      <div className="sticky top-12 z-50 flex  justify-between items-center border-b border-border bg-card/80 backdrop-blur-sm w-full  pe-6 ps-4  py-4">
-        <div className="flex flex-col sm:flex-row gap-4">
-          <div className="flex items-center ">
-            <Search className="absolute left-8 top-1/2 transform -translate-y-1/2 text-black w-4 h-4" />
-            <Input
-              type="text"
-              placeholder="Search Individual Summary..."
-              value={globalFilter || ""}
-              onChange={(e) => setGlobalFilter(e.target.value)}
-              className="pl-10 bg-accent w-full"
-            />
-          </div>
-        </div>
+    <div className="space-y-6 px-6">
 
-        <div className="flex items-center gap-3 ">
-          <ViewToggleSwitch currentView={view} onToggle={handleToggle} />
-        </div>
-
-        <div className="flex items-center gap-2">
-          <Button mobileFloating className="bg-gradient-primary hover:opacity-90 transition-smooth shadow-construction flex-1 sm:flex-none" onClick={() => setShowModal(true)} >
-            <Plus className="w-4 h-4 mr-2" />
-            New Individual Summary
-          </Button>
-
-                    <div>
-            <label className="sr-only">Financial Years</label>
-
-            <select
-              multiple
-              className="border rounded px-3 py-2 w-30 max-h-20 overflow-y-auto"
-              value={
-                filterValues.fySummary && filterValues.fySummary.length > 0
-                  ? filterValues.fySummary
-                  : []
-              }
-              onChange={onFySelectChange}
-              title="Hold Ctrl/Cmd to multi-select. Select 'All Years' to show all."
-            >
-              {/* All Years option */}
-              <option value={ALL_YEARS_VALUE}>All Years</option>
-
-              {fyOptions.map((fy) => (
-                <option key={fy} value={fy}>
-                  {fy}
-                </option>
-              ))}
-            </select>
-          </div>
-
-
-          {/* Investor filter (FilterComp expected to be a multiselect) */}
-          <FilterComp
-            fields={[
-              { name: "investor", label: "Investor", type: "multiselect", options: investorOptions.map((m) => m.label) },
-            ]}
-            onApplyFilters={onApplyFilterComp}
-            initialValues={filterValues}
-          />
-        </div>
-      </div>
-
-      <div className="space-y-6 px-6 w-full ">
-        <div className="mt-16 space-y-6">
-          <AddIndSummary
-            isOpen={showModal}
-            onClose={() => {
-              setShowModal(false);
-              setEditFySummary(null);
-            }}
-            onSubmit={handleAddFySummary}
-            onEdit={handleEditFySummary}
-            editIndSummary={editFySummary}
-          />
-
-          {/* Stats Cards: show whenever we have some stats (investorStats will be set after applying filters) */}
-          {investorStats && (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-              <StatsCard
-                title="Total Investment"
-                value={formatCurrency(investorStats.totalInvestment)}
-                icon={<ReceiptIndianRupee className="w-5 h-5" />}
-              />
-              <StatsCard
-                title="Returns"
-                value={formatCurrency(investorStats.totalReturns)}
-                icon={<ReceiptIndianRupee className="w-5 h-5" />}
-              />
-              <StatsCard
-                title="Total"
-                value={formatCurrency(investorStats.total)}
-                icon={<ReceiptIndianRupee className="w-5 h-5" />}
-              />
+      {/* Investor Info Header */}
+      {investorInfo && (
+        <div className="border rounded-xl p-6 bg-gradient-to-r from-primary/5 to-secondary/5">
+          <div className="flex items-center gap-4">
+            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
+              <User className="w-8 h-8 text-primary" />
             </div>
-          )}
+            <div>
+              <h2 className="text-2xl font-bold">{investorInfo.name}</h2>
+              <p className="text-muted-foreground">
+                Investor ID: {investorInfo.customId || "N/A"} 
+              </p>
+              <div className="flex items-center gap-4 mt-2">
+                <div className="flex items-center gap-2">
+                  <div className="w-3 h-3 rounded-full bg-green-500 animate-pulse"></div>
+                  <span className="text-sm font-medium">{stats.activeInvestments} Active</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-3 h-3 rounded-full bg-red-500"></div>
+                  <span className="text-sm font-medium">{stats.maturedInvestments} Matured</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="w-3 h-3 rounded-full bg-blue-500"></div>
+                  <span className="text-sm font-medium">{stats.reinvestedInvestments} Reinvested</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      )}
 
-          <ReportDownloader
-            data={fySummary}
-            title={`Investment Report-${(filterValues.fySummary || []).includes(ALL_YEARS_VALUE) ? "All Years" : (filterValues.fySummary || []).join(", ")}`}
+      {/* Financial Year Filter */}
+      <div className="w-full flex justify-between items-center">
+        <div className="relative">
+          <select
+            className="border rounded-lg px-4 py-2 pr-10 bg-white dark:bg-gray-800 appearance-none cursor-pointer focus:outline-none focus:ring-2 focus:ring-primary"
+            value={selectedFY}
+            onChange={(e) => setSelectedFY(e.target.value)}
+          >
+            <option value="ALL">All Years</option>
+            {financialYears.map((yr) => (
+              <option key={yr} value={yr}>
+                {yr}
+              </option>
+            ))}
+          </select>
+          <Calendar className="absolute right-3 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-500 pointer-events-none" />
+        </div>
+
+        <div className="flex items-center gap-3">
+          <ReportDownloader 
+            data={filteredList}
+            title={`Investment Report - ${selectedFY}`}
             columns={[
               { header: "Investment Id", key: "investId" },
               { header: "Financial Year", key: "yearSummaryId.year" },
+              { header: "Investor Id", key: "investorId.customId" },
               { header: "Investor Name", key: "investorId.name" },
               { header: "Date of Investment", key: "date", type: "date" },
               { header: "Investment Amount", key: "amount" },
               { header: "Date of Agreement", key: "agreementDate", type: "date" },
-              { header: "Lockin Years", key: "lockinYears" },
-              { header: "Maturity Date", key: "maturityDate", type: "date" },
+              { header: "Lockin Years", key: "lockinYears"},
+              { header: "Maturity Date", key: "maturityDate", type: "date"},
               { header: "Share Ratio", key: "shareRatio" },
               { header: "Current Year Returns", key: "currentYearReturns" },
               { header: "Previous Year Due Returns", key: "previousYearDueProfit" },
               { header: "Consolidated Investment Profit", key: "consolidatedProfit" },
               { header: "Returns On Investment Ratio", key: "returnsOnInvestment" },
-            ]}
+              { header: "Description", key: "description" },
+              { header: "Payment Status", key: "paymentStatus" },
+              { header: "Action Required", key: "action" },
+            ]} 
           />
+          <ViewToggleSwitch currentView={view} onToggle={handleToggle} />
+        </div>
+      </div>
 
-          {/* BAR CHARTS - multiple charts, one per FY as required */}
-          <div className="space-y-6">
-            {chartsByYear.map((chartDataObj) => {
-              // chartDataObj: { year: "2023-2024", items: [ ... ] }
-              const title = `Investment Analysis — ${chartDataObj.year}`;
-              // The BarChartOverview component in your project expects "data" as array of objects with `year/investId/...` keys
-              // We'll pass chartDataObj.items as data and keep xAxisKey as investId
-              return (
-                <div key={chartDataObj.year} >
-                
-                  <BarChartOverview
-                    title={title}
-                    data={chartDataObj.items}
-                    xAxisKey="investId"
-                    barKeys={[
-                      { key: "investment", color: "#16a34a", name: "Investment" },
-                      { key: "consolidatedProfit", color: "#a39316ff", name: "Returns" },
-                    ]}
-                    extraTooltipFields={[
-                        "investor"
-                      ]}
-                  />
-                </div>
+      {/* Stats Cards */}
+      <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-6">
+        <StatsCard
+          title={`Total Investment ${selectedFY === "ALL" ? "" : "in " + selectedFY}`}
+          value={formatCurrency(stats.totalInvestment)}
+          icon={<ReceiptIndianRupee className="w-5 h-5" />}
+        />
+        <StatsCard
+          title={`Total Returns ${selectedFY === "ALL" ? "" : "in " + selectedFY}`}
+          value={formatCurrency(stats.totalReturns)}
+          icon={<TrendingUp className="w-5 h-5" />}
+        />
+        <StatsCard
+          title={`Portfolio Value ${selectedFY === "ALL" ? "" : "in " + selectedFY}`}
+          value={formatCurrency(stats.total)}
+          icon={<ReceiptIndianRupee className="w-5 h-5" />}
+        />
+        <StatsCard
+          title="Active"
+          value={stats.activeInvestments}
+          icon={<CheckCircle className="w-5 h-5 text-green-600" />}
+          description="Ongoing"
+        />
+        <StatsCard
+          title="Matured"
+          value={stats.maturedInvestments}
+          icon={<XCircle className="w-5 h-5 text-red-600" />}
+          description="Completed"
+        />
+        <StatsCard
+          title="Reinvested"
+          value={stats.reinvestedInvestments}
+          icon={<RefreshCw className="w-5 h-5 text-blue-600" />}
+          description="Rolled Over"
+        />
+      </div>
+
+      {/* Investment Details */}
+      {view === "table" && (
+        <div>
+          <DataTable
+            data={filteredList}
+            columns={investmentColumns}
+            globalFilter={globalFilter}
+            onGlobalFilterChange={setGlobalFilter}
+          />
+        </div>
+      )}
+      
+      <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6 mt-10">
+        {view === "card" && ( 
+          <>
+            {Object.entries(getFilteredInvestmentGroups()).map(([investId, investments]) => {
+              // Sort investments by year
+              const sortedInvestments = investments.sort((a, b) => 
+                a.yearSummaryId.year.localeCompare(b.yearSummaryId.year)
               );
-            })}
-          </div>
-
-          {/* Table or Card View */}
-          {view === "table" && (
-            <div>
-              <DataTable
-                data={fySummary}
-                columns={fySummaryColumns}
-                globalFilter={globalFilter}
-                onGlobalFilterChange={setGlobalFilter}
-                onRowClick={handleRowClick}
-              />
-            </div>
-          )}
-
-          {view === "card" && (
-            <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
-              {displayedCards.map((summary) => (
-                <Card key={summary._id} className="border-muted-foreground/20 hover:shadow-elevated transition-smooth group">
+              
+              const latestInvestment = sortedInvestments[sortedInvestments.length - 1];
+              const isMatured = checkIfMatured(latestInvestment.maturityDate);
+              const daysRemaining = calculateDaysRemaining(latestInvestment.maturityDate);
+              const isReinvested = checkIfReinvested(latestInvestment);
+              
+              // Calculate totals for this investment across all years
+              const totalInvestment = latestInvestment.amount || 0;
+              const totalReturns = sortedInvestments.reduce((sum, inv) => sum + (inv.consolidatedProfit || 0), 0);
+              const totalValue = totalInvestment + totalReturns;
+              const totalROI = totalInvestment > 0 ? ((totalReturns / totalInvestment) * 100).toFixed(2) : 0;
+              
+              // Get years list
+              const yearsList = sortedInvestments.map(inv => inv.yearSummaryId.year).join(", ");
+              
+              return (
+                <Card key={investId} className={`border-muted-foreground/20 hover:shadow-elevated transition-smooth group ${
+                  isMatured ? 'bg-gray-50 dark:bg-gray-900' : ''
+                }`}>
                   <CardHeader className="pb-3">
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
-                        <CardTitle className="text-lg font-semibold mb-2 group-hover:text-primary transition-smooth">
-                          {summary?.investorId?.name}
-                        </CardTitle>
-                      </div>
-                      <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-smooth">
-                        <Button variant="ghost" size="sm" onClick={() => handleEdit(summary)} title="Edit summary">
-                          <Edit className="w-4 h-4" />
-                        </Button>
-                        <Button variant="ghost" size="sm" onClick={() => handleDeleteClick(summary._id)} className="text-destructive hover:text-destructive">
-                          <Trash2 className="w-4 h-4" />
-                        </Button>
+                        <div className="flex flex-wrap items-center gap-2 mb-2">
+                          <CardTitle className="text-lg font-semibold group-hover:text-primary transition-smooth">
+                            {investId}
+                          </CardTitle>
+                          
+                          {/* Status and Reinvestment Badges */}
+                          <div className="flex flex-wrap gap-2">
+                            <div className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${
+                              isMatured 
+                                ? 'bg-red-100 text-red-800 border border-red-200' 
+                                : 'bg-green-100 text-green-800 border border-green-200'
+                            }`}>
+                              {isMatured ? (
+                                <>
+                                  <XCircle className="w-3 h-3" />
+                                  <span>MATURED</span>
+                                </>
+                              ) : (
+                                <>
+                                  <CheckCircle className="w-3 h-3" />
+                                  <span>ACTIVE</span>
+                                </>
+                              )}
+                            </div>
+                            
+                            {/* Reinvestment Badge */}
+                            {isReinvested && (
+                              <div className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 border border-blue-200">
+                                <Repeat className="w-3 h-3" />
+                                <span>REINVESTED</span>
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                        
+                        <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
+                          <span className="flex items-center gap-1">
+                            <Tags className="w-3 h-3" />
+                            Years: {yearsList}
+                          </span>
+                          <span className="flex items-center gap-1">
+                            <Calendar className="w-3 h-3" />
+                            {sortedInvestments.length} Year{sortedInvestments.length > 1 ? 's' : ''}
+                          </span>
+                        </div>
                       </div>
                     </div>
                   </CardHeader>
-
+              
                   <CardContent className="space-y-4">
-                    <p className="text-sm text-muted-foreground line-clamp-2">
-                      {summary.description}
-                    </p>
+                    {/* Investment Summary */}
+                    <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
+                      <div className="grid grid-cols-2 gap-3">
+                        <div>
+                          <p className="text-sm text-muted-foreground">Total Investment</p>
+                          <p className="font-bold text-lg">{formatCurrency(totalInvestment)}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-muted-foreground">Total Returns</p>
+                          <p className="font-bold text-lg text-green-600">{formatCurrency(totalReturns)}</p>
+                          <p className="text-xs text-muted-foreground">ROI: {totalROI}%</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-muted-foreground">Current Value</p>
+                          <p className="font-bold text-lg">{formatCurrency(totalValue)}</p>
+                        </div>
+                        <div>
+                          <p className="text-sm text-muted-foreground">Share Ratio</p>
+                          <p className="font-bold text-lg">{latestInvestment.shareRatio}%</p>
+                        </div>
+                      </div>
+                      
+                      {/* Reinvestment Notice */}
+                      {isReinvested && (
+                        <div className="mt-3 p-2 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded flex items-center gap-2">
+                          <Repeat className="w-4 h-4 text-blue-600" />
+                          <div className="text-sm">
+                            <span className="font-medium text-blue-700 dark:text-blue-300">Reinvestment Status:</span>
+                            <span className="ml-2">
+                              This investment has been reinvested. Principal amount continues to earn returns.
+                            </span>
+                          </div>
+                        </div>
+                      )}
+                    </div>
 
+                    {/* Year-wise Details */}
+                    <div className="space-y-3">
+                      {sortedInvestments.map((investment, index) => {
+                        const yearReinvested = checkIfReinvested(investment);
+                        return (
+                          <div key={`${investId}-${investment.yearSummaryId.year}`} 
+                               className={`p-3 border rounded-lg ${index % 2 === 0 ? 'bg-gray-50 dark:bg-gray-800' : 'bg-white dark:bg-gray-900'} ${
+                                 yearReinvested ? 'border-blue-200 dark:border-blue-800' : ''
+                               }`}>
+                            <div className="flex justify-between items-center mb-2">
+                              <div className="flex items-center gap-2">
+                                <h5 className="font-medium text-sm">FY: {investment.yearSummaryId.year}</h5>
+                                {yearReinvested && (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
+                                    <Repeat className="w-2.5 h-2.5" />
+                                    Reinvested
+                                  </span>
+                                )}
+                              </div>
+                              <span className="text-xs text-muted-foreground">
+                                {formatDate(investment.updatedAt || investment.createdAt)}
+                              </span>
+                            </div>
+                            
+                            <div className="space-y-1 text-sm">
+                              <div className="grid grid-cols-2 gap-2">
+                                <div>
+                                  <span className="text-muted-foreground">Current Returns:</span>
+                                  <span className="font-medium ml-1">{formatCurrency(investment.currentYearReturns || 0)}</span>
+                                </div>
+                                <div>
+                                  <span className="text-muted-foreground">Previous Due:</span>
+                                  <span className="font-medium ml-1">{formatCurrency(investment.previousYearDueProfit || 0)}</span>
+                                </div>
+                                <div>
+                                  <span className="text-muted-foreground">Consolidated:</span>
+                                  <span className="font-medium ml-1">{formatCurrency(investment.consolidatedProfit || 0)}</span>
+                                </div>
+                                <div>
+                                  <span className="text-muted-foreground">ROI:</span>
+                                  <span className="font-medium ml-1">{investment.returnsOnInvestment || 0}%</span>
+                                </div>
+                              </div>
+                              
+                              {/* Payment Status for this year */}
+                              {investment.paymentStatus && (
+                                <div className="mt-2 pt-2 border-t">
+                                  <p className="text-xs text-muted-foreground">Payment Status:</p>
+                                  <p className={`text-sm font-medium ${
+                                    yearReinvested ? 'text-blue-600' : ''
+                                  }`}>
+                                    {investment.paymentStatus}
+                                  </p>
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        );
+                      })}
+                    </div>
+
+                    {/* Investment Details (common for all years) */}
                     <div className="space-y-2 text-sm">
                       <div className="flex items-center gap-2 text-muted-foreground">
                         <Tags className="w-4 h-4" />
-                        <span>Financial Year:</span>
-                        <span className="font-medium text-foreground"> {summary?.yearSummaryId?.year}</span>
-                      </div>
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <Tags className="w-4 h-4" />
-                        <span>Investment Id:</span>
-                        <span className="font-medium text-foreground"> {summary?.investId}</span>
-                      </div>
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <Tags className="w-4 h-4" />
                         <span>Date of Investment:</span>
-                        <span className="font-medium text-foreground"> {formatDate(summary?.date)}</span>
+                        <span className="font-medium text-foreground"> {formatDate(latestInvestment?.date)}</span>
                       </div>
-
+                    
                       <div className="flex items-center gap-2 text-muted-foreground">
                         <ReceiptIndianRupee className="w-4 h-4" />
                         <span>Investment Amount:</span>
-                        <span className="font-medium text-foreground"> {formatCurrency(summary?.amount)} </span>
+                        <span className="font-medium text-foreground"> {formatCurrency(latestInvestment?.amount)} </span>
                       </div>
+                      
                       <div className="flex items-center gap-2 text-muted-foreground">
                         <Tags className="w-4 h-4" />
                         <span>Date of Agreement:</span>
-                        <span className="font-medium text-foreground"> {formatDate(summary?.agreementDate)}</span>
+                        <span className="font-medium text-foreground"> {formatDate(latestInvestment?.agreementDate)}</span>
                       </div>
+                      
                       <div className="flex items-center gap-2 text-muted-foreground">
                         <Tags className="w-4 h-4" />
                         <span>Lockin Years:</span>
-                        <span className="font-medium text-foreground"> {summary?.lockinYears}</span>
+                        <span className="font-medium text-foreground"> {latestInvestment?.lockinYears}</span>
                       </div>
+                      
                       <div className="flex items-center gap-2 text-muted-foreground">
                         <Tags className="w-4 h-4" />
                         <span>Maturity Date:</span>
-                        <span className="font-medium text-foreground"> {formatDate(summary?.maturityDate)}</span>
+                        <span className="font-medium text-foreground"> {formatDate(latestInvestment?.maturityDate)}</span>
                       </div>
+                      
                       <div className="flex items-center gap-2 text-muted-foreground">
                         <ReceiptIndianRupee className="w-4 h-4" />
                         <span>Share Ratio:</span>
-                        <span className="font-medium text-foreground"> {summary.shareRatio} % </span>
+                        <span className="font-medium text-foreground"> {latestInvestment.shareRatio} % </span>
                       </div>
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <ReceiptIndianRupee className="w-4 h-4" />
-                        <span>Current Year Returns:</span>
-                        <span className="font-medium text-foreground"> {formatCurrency(summary.currentYearReturns)} </span>
-                      </div>
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <ReceiptIndianRupee className="w-4 h-4" />
-                        <span>Previous Year Due Profit:</span>
-                        <span className="font-medium text-foreground"> {formatCurrency(summary.previousYearDueProfit)} </span>
-                      </div>
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <ReceiptIndianRupee className="w-4 h-4" />
-                        <span>Consolidated Investment Profit:</span>
-                        <span className="font-medium text-foreground"> {formatCurrency(summary.consolidatedProfit)} </span>
-                      </div>
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <ReceiptIndianRupee className="w-4 h-4" />
-                        <span>Returns on Investment:</span>
-                        <span className="font-medium text-foreground"> {summary.returnsOnInvestment} % </span>
+                      
+                      {/* Status indicator */}
+                      {!isMatured && (
+                        <div className="flex items-center gap-2 text-green-600">
+                          <Clock className="w-4 h-4" />
+                          <span className="text-sm">{daysRemaining} days remaining until maturity</span>
+                        </div>
+                      )}
+                      
+                      {/* Reinvestment Details */}
+                      {isReinvested && (
+                        <div className="p-2 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded">
+                          <div className="flex items-center gap-2">
+                            <Repeat className="w-4 h-4 text-blue-600" />
+                            <div>
+                              <p className="text-sm font-medium text-blue-700 dark:text-blue-300">Reinvestment Details:</p>
+                              <p className="text-xs text-muted-foreground">
+                                Principal amount of {formatCurrency(latestInvestment?.amount)} continues to earn returns.
+                                {latestInvestment.action && ` Action: ${latestInvestment.action}`}
+                              </p>
+                            </div>
+                          </div>
+                        </div>
+                      )}
+                      
+                      {/* Action Required field - show from latest year */}
+                      <div className="flex items-start gap-2 text-muted-foreground">
+                        <ReceiptIndianRupee className="w-4 h-4 mt-1" />
+                        <div className="flex-1">
+                          <span>Action Required:</span>
+                          <div className="mt-1 text-sm font-medium text-foreground">
+                            {latestInvestment.action || "No action specified"}
+                          </div>
+                        </div>
                       </div>
                     </div>
                   </CardContent>
                 </Card>
-              ))}
-            </div>
-          )}
-        </div>
-
-        {/* Confirm Delete AlertDialog */}
-        <AlertDialog open={confirmDialog.open} onOpenChange={(open) => setConfirmDialog({ ...confirmDialog, open })}>
-          <AlertDialogContent>
-            <AlertDialogHeader>
-              <AlertDialogTitle>Are you sure?</AlertDialogTitle>
-              <AlertDialogDescription>
-                This action cannot be undone. Do you really want to delete this summary?
-              </AlertDialogDescription>
-            </AlertDialogHeader>
-            <AlertDialogFooter>
-              <AlertDialogCancel>Cancel</AlertDialogCancel>
-              <AlertDialogAction onClick={handleDelete}>Yes, Delete</AlertDialogAction>
-            </AlertDialogFooter>
-          </AlertDialogContent>
-        </AlertDialog>
-
-        {/* Info Dialog (Success / Error) */}
-        <Dialog open={infoDialog.open} onOpenChange={(open) => setInfoDialog({ ...infoDialog, open: false })}>
-          <DialogContent>
-            <DialogHeader>
-              <DialogTitle>{infoDialog.type === "error" ? "Error" : "Success"}</DialogTitle>
-              <DialogDescription>{infoDialog.message}</DialogDescription>
-            </DialogHeader>
-            <Button onClick={() => setInfoDialog({ ...infoDialog, open: false })}>OK</Button>
-          </DialogContent>
-        </Dialog>
+              );
+            })}
+          </>
+        )}
       </div>
-    </>
+      
+      {/* Per Investment Chart */}
+      <div className="space-y-10 mt-8">
+        {Object.keys(investmentGroups).map((investId) => {
+          const chartData = investmentGroups[investId].map((x) => ({
+            year: x.yearSummaryId.year,
+            investment: x.amount || 0,
+            consolidatedProfit: x.consolidatedProfit || 0,
+          })).sort((a, b) => {
+            const yearA = parseInt(a.year.split("-")[0]);
+            const yearB = parseInt(b.year.split("-")[0]);
+            return yearA - yearB;
+          });
+
+          // Get latest investment to check status
+          const latestInvestment = investmentGroups[investId][0];
+          const isMatured = checkIfMatured(latestInvestment.maturityDate);
+          const isReinvested = checkIfReinvested(latestInvestment);
+
+          return (
+            <Card key={investId} className="p-6">
+              <div className="mb-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                <div className="flex items-center gap-3">
+                  <h3 className="text-xl font-semibold">Performance - {investId}</h3>
+                  {isReinvested && (
+                    <div className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 border border-blue-200">
+                      <Repeat className="w-3 h-3" />
+                      <span>REINVESTED</span>
+                    </div>
+                  )}
+                </div>
+                <div className={`inline-flex items-center gap-1 px-3 py-1 rounded-full text-sm font-medium ${
+                  isMatured 
+                    ? 'bg-red-100 text-red-800 border border-red-200' 
+                    : 'bg-green-100 text-green-800 border border-green-200'
+                }`}>
+                  {isMatured ? (
+                    <>
+                      <XCircle className="w-4 h-4" />
+                      <span>MATURED</span>
+                    </>
+                  ) : (
+                    <>
+                      <CheckCircle className="w-4 h-4" />
+                      <span>ACTIVE</span>
+                    </>
+                  )}
+                </div>
+              </div>
+              <BarChartOverview
+                title=""
+                data={chartData}
+                xAxisKey="year"
+                barKeys={[
+                  { key: "investment", color: "#16a34a", name: "Investment" },
+                  {
+                    key: "consolidatedProfit",
+                    color: "#a39316ff",
+                    name: "Returns",
+                  },
+                ]}
+              />
+              {isReinvested && (
+                <div className="mt-4 p-3 bg-blue-50 dark:bg-blue-900/20 border border-blue-200 dark:border-blue-800 rounded">
+                  <div className="flex items-center gap-2">
+                    <Repeat className="w-4 h-4 text-blue-600" />
+                    <p className="text-sm text-blue-700 dark:text-blue-300">
+                      <span className="font-medium">Reinvestment Note:</span> This investment shows continuous returns as principal has been reinvested.
+                    </p>
+                  </div>
+                </div>
+              )}
+            </Card>
+          );
+        })}
+      </div>
+    </div>
   );
 }
 
-export default IndvidualSummary;
+export default Investment;
