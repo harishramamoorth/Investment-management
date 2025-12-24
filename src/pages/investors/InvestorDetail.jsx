@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { StatsCard } from "@/components/dashboard/StatsCard";
 import ReportDownloader from "@/components/Report/ReportDownloader";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ReceiptIndianRupee, Tags, User, Calendar, TrendingUp, Clock, CheckCircle, XCircle, Repeat, IndianRupee, RefreshCw, FileText, RotateCcw } from "lucide-react";
+import { ReceiptIndianRupee, Tags, User, Calendar, TrendingUp, Clock, CheckCircle, XCircle, Repeat, IndianRupee, RefreshCw, FileText, RotateCcw, CalendarClock, CalendarDays } from "lucide-react";
 import { useData } from "@/context/DataContext";
 import { useAuth } from "@/context/AuthContext";
 import BarChartOverview from "@/components/dashboard/BarCharOverview";
@@ -256,12 +256,39 @@ function InvestorDetail() {
     maturedInvestments: 0,
     reinvestedInvestments: 0,
     totalReinvestedAmount: 0,
-    reinvestedInvestmentIds: [] // Added to track which investments are reinvested
+    reinvestedInvestmentIds: []
   });
   const [investorInfo, setInvestorInfo] = useState(null);
   
   const handleToggle = (newView) => setView(newView);
   
+  // Helper function to safely extract year
+  const getYear = (yearSummaryId) => {
+    if (!yearSummaryId) return null;
+    return yearSummaryId.year || null;
+  };
+
+  // Helper function to safely sort by financial year
+  const sortInvestmentsByYear = (investments) => {
+    return [...investments].sort((a, b) => {
+      const yearA = getYear(a.yearSummaryId);
+      const yearB = getYear(b.yearSummaryId);
+      
+      if (!yearA && !yearB) return 0;
+      if (!yearA) return 1;
+      if (!yearB) return -1;
+      
+      const startYearA = parseInt(yearA.split('-')[0]);
+      const startYearB = parseInt(yearB.split('-')[0]);
+      
+      if (isNaN(startYearA) && isNaN(startYearB)) return 0;
+      if (isNaN(startYearA)) return 1;
+      if (isNaN(startYearB)) return -1;
+      
+      return startYearA - startYearB;
+    });
+  };
+
   // Check if investment is matured
   const checkIfMatured = (maturityDate) => {
     if (!maturityDate) return false;
@@ -283,6 +310,109 @@ function InvestorDetail() {
     return Math.ceil(diffTime / (1000 * 60 * 60 * 24));
   };
 
+  // Get current financial year
+  const getCurrentFinancialYear = () => {
+    const today = new Date();
+    const year = today.getFullYear();
+    const month = today.getMonth() + 1; // January is 0
+    
+    // Indian Financial Year: April to March
+    if (month >= 4) {
+      return `${year}-${year + 1}`;
+    } else {
+      return `${year - 1}-${year}`;
+    }
+  };
+
+  // Check if a financial year is current
+  const isCurrentFinancialYear = (yearStr) => {
+    if (!yearStr) return false;
+    return yearStr === getCurrentFinancialYear();
+  };
+
+  // Check if returns should be shown as scheduled - UPDATED: Applies to ALL years with zero returns
+  const shouldShowScheduledMessage = (investment) => {
+    const currentReturns = investment.currentYearReturns || 0;
+    const consolidatedProfit = investment.consolidatedProfit || 0;
+    const returnsOnInvestment = investment.returnsOnInvestment || 0;
+    
+    // Show scheduled message if ALL return values are empty/zero
+    // This applies to ANY financial year, not just current
+    return currentReturns === 0 && consolidatedProfit === 0 && returnsOnInvestment === 0;
+  };
+
+  // Check if a year is in the future (investment hasn't started earning)
+  const isFutureYear = (yearStr) => {
+    if (!yearStr) return false;
+    const today = new Date();
+    const currentYear = today.getFullYear();
+    const startYear = parseInt(yearStr.split('-')[0]);
+    
+    // If the financial year starts in the future
+    return startYear > currentYear;
+  };
+
+  // Check if returns are pending (for past years with no returns data)
+  const areReturnsPending = (investment) => {
+    const year = getYear(investment.yearSummaryId);
+    if (!year) return false;
+    
+    const today = new Date();
+    const currentYear = today.getFullYear();
+    const startYear = parseInt(year.split('-')[0]);
+    
+    // If it's a past year (before current year) and returns are zero
+    return startYear < currentYear && shouldShowScheduledMessage(investment);
+  };
+
+  // Get investment start date from database or calculate from investment date
+  const getInvestmentStartDate = (investment) => {
+    if (investment.date) return new Date(investment.date);
+    return new Date(); // Fallback to today
+  };
+
+  // Generate all financial years in lock-in period
+  const generateAllLockinYears = (latestInvestment, existingYears) => {
+    const lockinYears = parseInt(latestInvestment?.lockinYears) || 1;
+    const startDate = getInvestmentStartDate(latestInvestment);
+    const startYear = startDate.getFullYear();
+    const startMonth = startDate.getMonth() + 1;
+    
+    // Adjust for Indian financial year (April-March)
+    let financialStartYear = startMonth >= 4 ? startYear : startYear - 1;
+    
+    const allYears = [];
+    
+    // Add existing years from database
+    existingYears.forEach(year => {
+      if (year && !allYears.includes(year)) {
+        allYears.push(year);
+      }
+    });
+    
+    // Generate placeholder years for remaining lock-in period
+    for (let i = 0; i < lockinYears; i++) {
+      const yearStr = `${financialStartYear + i}-${financialStartYear + i + 1}`;
+      if (!allYears.includes(yearStr)) {
+        allYears.push(yearStr);
+      }
+    }
+    
+    // Sort years
+    return allYears.sort((a, b) => {
+      const startYearA = parseInt(a.split('-')[0]);
+      const startYearB = parseInt(b.split('-')[0]);
+      return startYearA - startYearB;
+    });
+  };
+
+  // Check if a year is a placeholder (not in database)
+  const isPlaceholderYear = (year, existingYears) => {
+    if (!year) return false;
+    // Check if this year exists in the database years
+    return !existingYears.includes(year);
+  };
+
   // -----------------------
   //  LOAD USER INVESTMENTS
   // -----------------------
@@ -293,7 +423,12 @@ function InvestorDetail() {
 
     setFullList(all);
 
-    const years = [...new Set(all.map((x) => x.yearSummaryId.year))].sort();
+    // Safely get years
+    const years = [...new Set(all
+      .map((x) => getYear(x.yearSummaryId))
+      .filter(year => year !== undefined && year !== null)
+    )].sort();
+    
     setFinancialYears(years);
 
     if (!selectedFY) setSelectedFY("ALL");
@@ -303,6 +438,7 @@ function InvestorDetail() {
     }
   }, [individualSummaryContext]);
 
+  // Calculate stats
   useEffect(() => {
     if (!selectedFY || !individualSummaryContext) return;
 
@@ -313,107 +449,114 @@ function InvestorDetail() {
     if (selectedFY === "ALL") {
       setFilteredList(investorData);
 
-      const uniqueInvestments = Object.values(
+      const originalInvestments = Object.values(
         investorData.reduce((acc, inv) => {
-          if (!acc[inv.investId]) {
-            const isReinvested = getIsReinvested(inv);
-            acc[inv.investId] = { 
+          const isReinvestment = getIsReinvested(inv);
+          const investId = inv.investId;
+          
+          if (!acc[investId]) {
+            acc[investId] = { 
               amount: inv.amount || 0,
               maturityDate: inv.maturityDate,
-              isReinvested: isReinvested,
-              reinvestedAmount: isReinvested ? (inv.reinvestedAmount || 0) : 0
+              isReinvestment: isReinvestment,
+              reinvestedAmount: isReinvestment ? (inv.reinvestedAmount || 0) : 0
             };
           }
           return acc;
         }, {})
       );
 
-      const totalInvestment = uniqueInvestments.reduce(
-        (t, x) => t + x.amount,
-        0
-      );
+      const originalInvestmentAmount = originalInvestments
+        .filter(inv => !inv.isReinvestment)
+        .reduce((t, x) => t + x.amount, 0);
 
       const totalReturns = investorData.reduce(
         (t, x) => t + (x.consolidatedProfit || 0),
         0
       );
 
-      const activeCount = uniqueInvestments.filter(inv => 
-        !checkIfMatured(inv.maturityDate)
+      const activeCount = originalInvestments.filter(inv => 
+        !checkIfMatured(inv.maturityDate) && !inv.isReinvestment
       ).length;
       
-      const maturedCount = uniqueInvestments.filter(inv => 
-        checkIfMatured(inv.maturityDate)
+      const maturedCount = originalInvestments.filter(inv => 
+        checkIfMatured(inv.maturityDate) && !inv.isReinvestment
       ).length;
       
-      // Get unique reinvested investment IDs
-      const reinvestedInvestmentIds = [...new Set(
+      const reinvestmentIds = [...new Set(
         investorData
           .filter(inv => getIsReinvested(inv))
           .map(inv => inv.investId)
       )];
       
-      const reinvestedCount = reinvestedInvestmentIds.length;
+      const reinvestedCount = reinvestmentIds.length;
       
       const totalReinvestedAmount = investorData
         .filter(inv => getIsReinvested(inv))
         .reduce((sum, inv) => sum + (inv.reinvestedAmount || 0), 0);
 
       setStats({
-        totalInvestment,
+        totalInvestment: originalInvestmentAmount,
         totalReturns,
-        total: totalInvestment + totalReturns,
+        total: originalInvestmentAmount + totalReturns,
         activeInvestments: activeCount,
         maturedInvestments: maturedCount,
         reinvestedInvestments: reinvestedCount,
         totalReinvestedAmount,
-        reinvestedInvestmentIds
+        reinvestedInvestmentIds: reinvestmentIds
       });
 
       return;
     }
 
     const list = investorData.filter(
-      (i) => i.yearSummaryId.year === selectedFY
+      (i) => {
+        const year = getYear(i.yearSummaryId);
+        return year === selectedFY;
+      }
     );
 
     setFilteredList(list);
 
-    const unique = Object.values(
+    const investmentMap = Object.values(
       list.reduce((acc, inv) => {
-        if (!acc[inv.investId]) {
-          const isReinvested = getIsReinvested(inv);
-          acc[inv.investId] = {
+        const isReinvestment = getIsReinvested(inv);
+        const investId = inv.investId;
+        
+        if (!acc[investId]) {
+          acc[investId] = {
             amount: inv.amount || 0,
             consolidatedProfit: inv.consolidatedProfit || 0,
             maturityDate: inv.maturityDate,
-            isReinvested: isReinvested,
-            reinvestedAmount: isReinvested ? (inv.reinvestedAmount || 0) : 0
+            isReinvestment: isReinvestment,
+            reinvestedAmount: isReinvestment ? (inv.reinvestedAmount || 0) : 0
           };
         }
         return acc;
       }, {})
     );
 
-    const totalInvestment = unique.reduce((t, x) => t + x.amount, 0);
-    const totalReturns = unique.reduce((t, x) => t + x.consolidatedProfit, 0);
+    const totalInvestment = investmentMap
+      .filter(inv => !inv.isReinvestment)
+      .reduce((t, x) => t + x.amount, 0);
+
+    const totalReturns = investmentMap.reduce((t, x) => t + x.consolidatedProfit, 0);
     
-    const activeCount = unique.filter(inv => 
-      !checkIfMatured(inv.maturityDate)
+    const activeCount = investmentMap.filter(inv => 
+      !checkIfMatured(inv.maturityDate) && !inv.isReinvestment
     ).length;
     
-    const maturedCount = unique.filter(inv => 
-      checkIfMatured(inv.maturityDate)
+    const maturedCount = investmentMap.filter(inv => 
+      checkIfMatured(inv.maturityDate) && !inv.isReinvestment
     ).length;
     
-    // Get unique reinvested investment IDs for selected FY
-    const reinvestedInvestmentIds = [...new Set(
+    const reinvestmentIds = [...new Set(
       list
         .filter(inv => getIsReinvested(inv))
         .map(inv => inv.investId)
     )];
     
-    const reinvestedCount = reinvestedInvestmentIds.length;
+    const reinvestedCount = reinvestmentIds.length;
     
     const totalReinvestedAmount = list
       .filter(inv => getIsReinvested(inv))
@@ -427,9 +570,9 @@ function InvestorDetail() {
       maturedInvestments: maturedCount,
       reinvestedInvestments: reinvestedCount,
       totalReinvestedAmount,
-      reinvestedInvestmentIds
+      reinvestedInvestmentIds: reinvestmentIds
     });
-  }, [selectedFY, individualSummaryContext]);
+  }, [selectedFY, individualSummaryContext, id]);
 
   // Group investments by investId
   const investmentGroups = fullList.reduce((acc, item) => {
@@ -447,7 +590,10 @@ function InvestorDetail() {
     const filteredGroups = {};
     Object.keys(investmentGroups).forEach(investId => {
       const filteredYears = investmentGroups[investId].filter(
-        item => item.yearSummaryId.year === selectedFY
+        item => {
+          const year = getYear(item.yearSummaryId);
+          return year === selectedFY;
+        }
       );
       if (filteredYears.length > 0) {
         filteredGroups[investId] = filteredYears;
@@ -558,28 +704,31 @@ function InvestorDetail() {
         </div>
       </div>
 
-      {/* Stats Cards - UPDATED: Show count for Reinvested, not amount */}
+      {/* Stats Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-6 gap-6">
         <StatsCard
           title={`Total Investment ${selectedFY === "ALL" ? "" : "in " + selectedFY}`}
           value={formatCurrency(stats.totalInvestment)}
           icon={<ReceiptIndianRupee className="w-5 h-5" />}
+          description="Original capital only"
         />
         <StatsCard
           title={`Total Returns ${selectedFY === "ALL" ? "" : "in " + selectedFY}`}
           value={formatCurrency(stats.totalReturns)}
           icon={<TrendingUp className="w-5 h-5" />}
+          description="Realized returns"
         />
         <StatsCard
           title={`Portfolio Value ${selectedFY === "ALL" ? "" : "in " + selectedFY}`}
           value={formatCurrency(stats.total)}
           icon={<ReceiptIndianRupee className="w-5 h-5" />}
+          description="Capital + Returns"
         />
         <StatsCard
           title="Active"
           value={stats.activeInvestments}
           icon={<CheckCircle className="w-5 h-5 text-green-600" />}
-          description="Ongoing"
+          description="Original investments"
         />
         <StatsCard
           title="Matured"
@@ -591,7 +740,7 @@ function InvestorDetail() {
           title="Reinvested"
           value={stats.reinvestedInvestments}
           icon={<RefreshCw className="w-5 h-5 text-blue-600" />}
-          description={`${stats.reinvestedInvestmentIds.join(", ") || "None"}`}
+         description={`${stats.reinvestedInvestmentIds.join(", ") || "None"}`}
         />
       </div>
 
@@ -611,24 +760,28 @@ function InvestorDetail() {
         {view === "card" && ( 
           <>
             {Object.entries(getFilteredInvestmentGroups()).map(([investId, investments]) => {
-              // Sort investments by year
-              const sortedInvestments = investments.sort((a, b) => 
-                a.yearSummaryId.year.localeCompare(b.yearSummaryId.year)
-              );
-              
+              const sortedInvestments = sortInvestmentsByYear(investments);
               const latestInvestment = sortedInvestments[sortedInvestments.length - 1];
+              if (!latestInvestment) return null;
+              
               const isMatured = checkIfMatured(latestInvestment.maturityDate);
               const daysRemaining = calculateDaysRemaining(latestInvestment.maturityDate);
               const hasAnyReinvestment = sortedInvestments.some(inv => getIsReinvested(inv));
               
-              // Calculate totals for this investment across all years
               const totalInvestment = latestInvestment.amount || 0;
               const totalReturns = sortedInvestments.reduce((sum, inv) => sum + (inv.consolidatedProfit || 0), 0);
               const totalValue = totalInvestment + totalReturns;
               const totalROI = totalInvestment > 0 ? ((totalReturns / totalInvestment) * 100).toFixed(2) : 0;
               
-              // Get years list
-              const yearsList = sortedInvestments.map(inv => inv.yearSummaryId.year).join(", ");
+              // Get existing years from database
+              const existingYears = sortedInvestments
+                .map(inv => getYear(inv.yearSummaryId))
+                .filter(year => year !== null);
+              
+              // Generate all years including placeholders for lock-in period
+              const allYears = generateAllLockinYears(latestInvestment, existingYears);
+              
+              const yearsList = allYears.join(", ");
               
               return (
                 <Card key={investId} className={`border-muted-foreground/20 hover:shadow-elevated transition-smooth group ${
@@ -642,7 +795,6 @@ function InvestorDetail() {
                             {investId}
                           </CardTitle>
                           
-                          {/* Status and Reinvestment Badges */}
                           <div className="flex flex-wrap gap-2">
                             <div className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${
                               isMatured 
@@ -662,7 +814,6 @@ function InvestorDetail() {
                               )}
                             </div>
                             
-                            {/* Reinvestment Badge - Show if ANY year has reinvestment */}
                             {hasAnyReinvestment && (
                               <div className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 border border-blue-200">
                                 <RotateCcw className="w-3 h-3" />
@@ -675,11 +826,14 @@ function InvestorDetail() {
                         <div className="flex flex-wrap items-center gap-4 text-sm text-muted-foreground">
                           <span className="flex items-center gap-1">
                             <Tags className="w-3 h-3" />
-                            Years: {yearsList}
+                            Years: {yearsList || "N/A"}
                           </span>
                           <span className="flex items-center gap-1">
                             <Calendar className="w-3 h-3" />
-                            {sortedInvestments.length} Year{sortedInvestments.length > 1 ? 's' : ''}
+                            {allYears.length} Year{allYears.length > 1 ? 's' : ''}
+                            <span className="text-xs text-muted-foreground ml-1">
+                              ({existingYears.length} actual, {allYears.length - existingYears.length} future)
+                            </span>
                           </span>
                         </div>
                       </div>
@@ -687,7 +841,6 @@ function InvestorDetail() {
                   </CardHeader>
               
                   <CardContent className="space-y-4">
-                    {/* Investment Summary */}
                     <div className="p-3 bg-gray-50 dark:bg-gray-800 rounded-lg">
                       <div className="grid grid-cols-2 gap-3">
                         <div>
@@ -710,27 +863,60 @@ function InvestorDetail() {
                       </div>
                     </div>
 
-                    {/* Year-wise Details */}
                     <div className="space-y-3">
-                      {sortedInvestments.map((investment, index) => {
-                        const yearReinvested = getIsReinvested(investment);
+                      {/* Show all years including placeholders */}
+                      {allYears.map((year, index) => {
+                        // Find the investment data for this year if it exists
+                        const existingInvestment = sortedInvestments.find(
+                          inv => getYear(inv.yearSummaryId) === year
+                        );
+                        
+                        const isPlaceholder = !existingInvestment;
+                        const yearReinvested = existingInvestment ? getIsReinvested(existingInvestment) : false;
+                        const isCurrentFYYear = isCurrentFinancialYear(year);
+                        const showScheduledMessage = existingInvestment ? shouldShowScheduledMessage(existingInvestment) : true;
+                        const futureYear = isFutureYear(year) || isPlaceholder;
+                        
                         return (
-                          <div key={`${investId}-${investment.yearSummaryId.year}`} 
+                          <div key={`${investId}-${year}-${index}`} 
                                className={`p-3 border rounded-lg ${index % 2 === 0 ? 'bg-gray-50 dark:bg-gray-800' : 'bg-white dark:bg-gray-900'} ${
                                  yearReinvested ? 'border-blue-200 dark:border-blue-800' : ''
-                               }`}>
+                               } ${isCurrentFYYear ? 'border-green-200 dark:border-green-800 bg-green-50 dark:bg-green-900/10' : ''}
+                               ${futureYear ? 'border-gray-300 dark:border-gray-700 bg-gray-100 dark:bg-gray-800/50' : ''}
+                               ${isPlaceholder ? 'border-dashed border-gray-400 dark:border-gray-600 bg-gray-50/50 dark:bg-gray-800/30' : ''}`}>
                             <div className="flex justify-between items-center mb-2">
                               <div className="flex items-center gap-2">
-                                <h5 className="font-medium text-sm">FY: {investment.yearSummaryId.year}</h5>
+                                <h5 className="font-medium text-sm">FY: {year || "N/A"}</h5>
+                                {isPlaceholder && (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800 border border-dashed border-gray-300">
+                                    <CalendarDays className="w-2.5 h-2.5" />
+                                    <span>Upcoming</span>
+                                  </span>
+                                )}
+                                {isCurrentFYYear && !isPlaceholder && (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-green-100 text-green-800">
+                                    <Clock className="w-2.5 h-2.5" />
+                                    <span>Current</span>
+                                  </span>
+                                )}
+                                {futureYear && !isPlaceholder && (
+                                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-gray-100 text-gray-800">
+                                    <Calendar className="w-2.5 h-2.5" />
+                                    <span>Future</span>
+                                  </span>
+                                )}
                                 {yearReinvested && (
                                   <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium bg-blue-100 text-blue-800">
                                     <RotateCcw className="w-2.5 h-2.5" />
-                                    Reinvested
+                                    <span>Reinvested</span>
                                   </span>
                                 )}
                               </div>
                               <span className="text-xs text-muted-foreground">
-                                {formatDate(investment.updatedAt || investment.createdAt)}
+                                {existingInvestment ? 
+                                  formatDate(existingInvestment.updatedAt || existingInvestment.createdAt) :
+                                  "Will be created"
+                                }
                               </span>
                             </div>
                             
@@ -738,50 +924,120 @@ function InvestorDetail() {
                               <div className="grid grid-cols-2 gap-2">
                                 <div>
                                   <span className="text-muted-foreground">Current Returns:</span>
-                                  <span className="font-medium ml-1">{formatCurrency(investment.currentYearReturns || 0)}</span>
+                                  <div className="mt-1">
+                                    {isPlaceholder ? (
+                                      <div className="flex items-center gap-1 text-gray-600 dark:text-gray-400">
+                                        <CalendarClock className="w-3 h-3" />
+                                        <span className="text-xs font-medium">
+                                          Will be created in future 
+                                        </span>
+                                      </div>
+                                    ) : showScheduledMessage ? (
+                                      <div className="flex items-center gap-1 text-amber-600">
+                                        <CalendarClock className="w-3 h-3" />
+                                        <span className="text-xs font-medium">
+                                          Returns will be scheduled
+                                        </span>
+                                      </div>
+                                    ) : (
+                                      <span className="font-medium">{formatCurrency(existingInvestment.currentYearReturns || 0)}</span>
+                                    )}
+                                  </div>
                                 </div>
                                 <div>
                                   <span className="text-muted-foreground">Previous Due:</span>
-                                  <span className="font-medium ml-1">{formatCurrency(investment.previousYearDueProfit || 0)}</span>
+                                  <div className="mt-1">
+                                    {isPlaceholder ? (
+                                      <div className="flex items-center gap-1 text-gray-600 dark:text-gray-400">
+                                        <CalendarClock className="w-3 h-3" />
+                                        <span className="text-xs font-medium">
+                                          N/A
+                                        </span>
+                                      </div>
+                                    ) : showScheduledMessage && existingInvestment.previousYearDueProfit === 0 ? (
+                                      <div className="flex items-center gap-1 text-amber-600">
+                                        <CalendarClock className="w-3 h-3" />
+                                        <span className="text-xs font-medium">
+                                          Will be calculated
+                                        </span>
+                                      </div>
+                                    ) : (
+                                      <span className="font-medium">{formatCurrency(existingInvestment?.previousYearDueProfit || 0)}</span>
+                                    )}
+                                  </div>
                                 </div>
                                 <div>
                                   <span className="text-muted-foreground">Consolidated:</span>
-                                  <span className="font-medium ml-1">{formatCurrency(investment.consolidatedProfit || 0)}</span>
+                                  <div className="mt-1">
+                                    {isPlaceholder ? (
+                                      <div className="flex items-center gap-1 text-gray-600 dark:text-gray-400">
+                                        <CalendarClock className="w-3 h-3" />
+                                        <span className="text-xs font-medium">
+                                          Will accumulate
+                                        </span>
+                                      </div>
+                                    ) : showScheduledMessage ? (
+                                      <div className="flex items-center gap-1 text-amber-600">
+                                        <CalendarClock className="w-3 h-3" />
+                                        <span className="text-xs font-medium">
+                                          Pending calculation
+                                        </span>
+                                      </div>
+                                    ) : (
+                                      <span className="font-medium">{formatCurrency(existingInvestment?.consolidatedProfit || 0)}</span>
+                                    )}
+                                  </div>
                                 </div>
                                 <div>
                                   <span className="text-muted-foreground">ROI:</span>
-                                  <span className="font-medium ml-1">{investment.returnsOnInvestment || 0}%</span>
+                                  <div className="mt-1">
+                                    {isPlaceholder ? (
+                                      <div className="flex items-center gap-1 text-gray-600 dark:text-gray-400">
+                                        <CalendarClock className="w-3 h-3" />
+                                        <span className="text-xs font-medium">
+                                          Will be calculated
+                                        </span>
+                                      </div>
+                                    ) : showScheduledMessage ? (
+                                      <div className="flex items-center gap-1 text-amber-600">
+                                        <CalendarClock className="w-3 h-3" />
+                                        <span className="text-xs font-medium">
+                                          Will be updated
+                                        </span>
+                                      </div>
+                                    ) : (
+                                      <span className="font-medium">{existingInvestment?.returnsOnInvestment || 0}%</span>
+                                    )}
+                                  </div>
                                 </div>
                               </div>
                               
-                              {/* Reinvestment details for this year - EXACTLY LIKE YOUR MOCKUP */}
                               {yearReinvested && (
                                 <div className="mt-2 pt-2 border-t border-blue-100">
                                   <div className="flex items-center gap-2 mb-1">
                                     <RotateCcw className="w-3 h-3 text-blue-600" />
                                     <p className="text-xs text-blue-700 dark:text-blue-300 font-medium">Reinvestment for this year</p>
                                   </div>
-                                  {investment.reinvestedAmount > 0 && (
+                                  {existingInvestment.reinvestedAmount > 0 && (
                                     <p className="text-xs text-blue-600 dark:text-blue-400">
-                                      Amount: {formatCurrency(investment.reinvestedAmount)}
+                                      Amount: {formatCurrency(existingInvestment.reinvestedAmount)}
                                     </p>
                                   )}
-                                  {investment.reinvestedDescription && (
+                                  {existingInvestment.reinvestedDescription && (
                                     <p className="text-xs text-blue-600 dark:text-blue-400 truncate">
-                                      {investment.reinvestedDescription}
+                                      {existingInvestment.reinvestedDescription}
                                     </p>
                                   )}
                                 </div>
                               )}
                               
-                              {/* Payment Status for this year */}
-                              {investment.paymentStatus && (
+                              {existingInvestment?.paymentStatus && (
                                 <div className="mt-2 pt-2 border-t">
                                   <p className="text-xs text-muted-foreground">Payment Status:</p>
                                   <p className={`text-sm font-medium ${
                                     yearReinvested ? 'text-blue-600' : ''
                                   }`}>
-                                    {investment.paymentStatus}
+                                    {existingInvestment.paymentStatus}
                                   </p>
                                 </div>
                               )}
@@ -791,7 +1047,6 @@ function InvestorDetail() {
                       })}
                     </div>
 
-                    {/* Investment Details (common for all years) */}
                     <div className="space-y-2 text-sm">
                       <div className="flex items-center gap-2 text-muted-foreground">
                         <Tags className="w-4 h-4" />
@@ -815,6 +1070,9 @@ function InvestorDetail() {
                         <Tags className="w-4 h-4" />
                         <span>Lockin Years:</span>
                         <span className="font-medium text-foreground"> {latestInvestment?.lockinYears}</span>
+                        <span className="text-xs text-muted-foreground ml-1">
+                          ({allYears.length - existingYears.length} more year(s) to be created)
+                        </span>
                       </div>
                       
                       <div className="flex items-center gap-2 text-muted-foreground">
@@ -829,15 +1087,13 @@ function InvestorDetail() {
                         <span className="font-medium text-foreground"> {latestInvestment.shareRatio} % </span>
                       </div>
                       
-                      {/* Status indicator */}
-                      {!isMatured && (
+                      {!isMatured && latestInvestment?.maturityDate && (
                         <div className="flex items-center gap-2 text-green-600">
                           <Clock className="w-4 h-4" />
                           <span className="text-sm">{daysRemaining} days remaining until maturity</span>
                         </div>
                       )}
                       
-                      {/* Action Required field - show from latest year */}
                       <div className="flex items-start gap-2 text-muted-foreground">
                         <ReceiptIndianRupee className="w-4 h-4 mt-1" />
                         <div className="flex-1">
@@ -859,21 +1115,36 @@ function InvestorDetail() {
       {/* Per Investment Chart */}
       <div className="space-y-10 mt-8">
         {Object.keys(investmentGroups).map((investId) => {
-          const chartData = investmentGroups[investId].map((x) => ({
-            year: x.yearSummaryId.year,
+          const validInvestments = investmentGroups[investId].filter(
+            x => getYear(x.yearSummaryId) !== null
+          );
+          
+          if (validInvestments.length === 0) return null;
+          
+          const chartData = validInvestments.map((x) => ({
+            year: getYear(x.yearSummaryId),
             investment: x.amount || 0,
             consolidatedProfit: x.consolidatedProfit || 0,
             reinvestedAmount: x.reinvestedAmount || 0,
           })).sort((a, b) => {
-            const yearA = parseInt(a.year.split("-")[0]);
-            const yearB = parseInt(b.year.split("-")[0]);
-            return yearA - yearB;
+            const yearA = a.year?.split('-')[0];
+            const yearB = b.year?.split('-')[0];
+            
+            const numA = parseInt(yearA);
+            const numB = parseInt(yearB);
+            
+            if (isNaN(numA) && isNaN(numB)) return 0;
+            if (isNaN(numA)) return 1;
+            if (isNaN(numB)) return -1;
+            
+            return numA - numB;
           });
 
-          // Get latest investment to check status
-          const latestInvestment = investmentGroups[investId][investmentGroups[investId].length - 1];
+          const latestInvestment = validInvestments[validInvestments.length - 1];
+          if (!latestInvestment) return null;
+          
           const isMatured = checkIfMatured(latestInvestment.maturityDate);
-          const hasAnyReinvestment = investmentGroups[investId].some(inv => getIsReinvested(inv));
+          const hasAnyReinvestment = validInvestments.some(inv => getIsReinvested(inv));
 
           return (
             <Card key={investId} className="p-6">
