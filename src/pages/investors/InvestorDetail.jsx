@@ -2010,7 +2010,7 @@ function InvestorDetail() {
 
       {/* Payment Status Cards */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
-        <StatsCard
+        {/* <StatsCard
           title="Paid Investments"
           value={stats.paidInvestments}
           icon={<CheckCircle className="w-5 h-5 text-green-600" />}
@@ -2021,32 +2021,36 @@ function InvestorDetail() {
           value={stats.unpaidInvestments}
           icon={<XCircle className="w-5 h-5 text-red-600" />}
           description="Investments with unpaid status"
-        />
+        /> */}
         <StatsCard
-          title=" Total Investment Given"
+          title="Total Investments Backed"
           value={formatCurrency(stats.totalInvestmentPaid)}
-          icon={<CreditCard className="w-5 h-5 text-green-600" />}
+       icon={<ReceiptIndianRupee className="w-5 h-5" />}
           description="Investment amount paid"
         />
         <StatsCard
-          title=" Total Returns Given"
+          title=" Total Returns Backed"
           value={formatCurrency(stats.totalReturnsPaid)}
-          icon={<DollarSign className="w-5 h-5 text-green-600" />}
+          icon={<ReceiptIndianRupee className="w-5 h-5" />}
           description="Returns amount paid"
         />
-    
+    {
+
+    }
         <StatsCard
-          title="Total Paid Out"
+          title="Total Amount Backed"
           value={formatCurrency(stats.totalPaidAmount)}
           icon={<IndianRupee className="w-5 h-5 text-green-600" />}
-          description="Total amount paid"
+          description={investorInfo?.customId ==="IN00013"?"Paid returns on 21 may 2024":"Total amount paid"}
         />
         <StatsCard
-          title=" Remaining Investment "
+          title=" Remaining Investments "
           value={formatCurrency(stats.netInvestmentDue)}
           icon={<Minus className="w-5 h-5 text-amber-600" />}
           description="Investment amount due"
         />
+
+        
         <StatsCard
           title=" Remaining Returns "
           value={formatCurrency(stats.netReturnsDue)}
@@ -2139,12 +2143,13 @@ function InvestorDetail() {
                               )}
                             </div>
                             
-                            <div className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${
+                            {/* <div className={`inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium ${
                               hasPaidYear 
                                 ? 'bg-green-100 text-green-800 border border-green-200' 
                                 : 'bg-red-100 text-red-800 border border-red-200'
                             }`}>
                               {hasPaidYear ? (
+
                                 <>
                                   <CheckCircle className="w-3 h-3" />
                                   <span> PAID </span>
@@ -2155,7 +2160,7 @@ function InvestorDetail() {
                                   <span>UNPAID</span>
                                 </>
                               )}
-                            </div>
+                            </div> */}
                             
                             {hasAnyReinvestment && (
                               <div className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-xs font-medium bg-blue-100 text-blue-800 border border-blue-200">
