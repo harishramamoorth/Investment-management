@@ -1944,12 +1944,12 @@ function Investment() {
                               {hasPaidYear ? (
                                 <>
                                   <CheckCircle className="w-3 h-3" />
-                                  <span>HAS PAID YEARS</span>
+                                  <span>PAID </span>
                                 </>
                               ) : (
                                 <>
                                   <XCircle className="w-3 h-3" />
-                                  <span>NO PAID YEARS</span>
+                                  <span>UNPAID </span>
                                 </>
                               )}
                             </div>
