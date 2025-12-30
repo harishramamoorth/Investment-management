@@ -2023,40 +2023,36 @@ function InvestorDetail() {
           description="Investments with unpaid status"
         /> */}
         <StatsCard
-          title="Total Investments Backed"
-          value={formatCurrency(stats.totalInvestmentPaid)}
-       icon={<ReceiptIndianRupee className="w-5 h-5" />}
-          description="Investment amount paid"
-        />
-        <StatsCard
-          title=" Total Returns Backed"
-          value={formatCurrency(stats.totalReturnsPaid)}
-          icon={<ReceiptIndianRupee className="w-5 h-5" />}
-          description="Returns amount paid"
-        />
-    {
-
-    }
-        <StatsCard
-          title="Total Amount Backed"
-          value={formatCurrency(stats.totalPaidAmount)}
-          icon={<IndianRupee className="w-5 h-5 text-green-600" />}
-          description={investorInfo?.customId ==="IN00013"?"Paid returns on 21 may 2024":"Total amount paid"}
-        />
-        <StatsCard
-          title=" Remaining Investments "
-          value={formatCurrency(stats.netInvestmentDue)}
-          icon={<Minus className="w-5 h-5 text-amber-600" />}
-          description="Investment amount due"
-        />
-
-        
-        <StatsCard
-          title=" Remaining Returns "
-          value={formatCurrency(stats.netReturnsDue)}
-          icon={<Minus className="w-5 h-5 text-amber-600" />}
-          description="Returns amount due"
-        />
+                 title=" Total Investment Returned"
+                 value={formatCurrency(stats.totalInvestmentPaid)}
+                 icon={<ReceiptIndianRupee className="w-5 h-5" />}
+                 description="Investment amount returned to investor"
+               />
+               <StatsCard
+                 title=" Total Returns Paid"
+                 value={formatCurrency(stats.totalReturnsPaid)}
+                 icon={<ReceiptIndianRupee className="w-5 h-5" />}
+                 description="Returns paid to investor"
+               />
+           
+               <StatsCard
+                 title="Total Amount Paid"
+                 value={formatCurrency(stats.totalPaidAmount)}
+                 icon={<IndianRupee className="w-5 h-5 text-green-600" />}
+                description={investorInfo?.customId ==="IN00013"?"Paid to returns on 21 may 2024":"Total amount paid to investor"}
+               />
+               <StatsCard
+                 title=" Remaining Investment "
+                 value={formatCurrency(stats.netInvestmentDue)}
+                 icon={<Minus className="w-5 h-5 text-amber-600" />}
+                 description="Investment amount pending"
+               />{}
+               <StatsCard
+                 title=" Remaining Returns "
+                 value={formatCurrency(stats.netReturnsDue)}
+                 icon={<Minus className="w-5 h-5 text-amber-600" />}
+                 description="Returns amount pending"
+               />
         {/* <StatsCard
           title="Total Due"
           value={formatCurrency(stats.netTotalDue)}
