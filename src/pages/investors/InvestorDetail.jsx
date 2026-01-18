@@ -1848,16 +1848,24 @@ function InvestorDetail() {
       <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6 mt-10">
         {view === "card" && ( 
           <>
-            {Object.entries(getFilteredInvestmentGroups()).map(([investId, investments]) => {
-              const sortedInvestments = sortInvestmentsByYear(investments);
-              const latestInvestment = sortedInvestments[sortedInvestments.length - 1];
-              if (!latestInvestment) return null;
+         {Object.entries(getFilteredInvestmentGroups())
+  // --- ADD THIS SORT BLOCK ---
+  .sort(([idA], [idB]) => {
+    // This sorts alphanumeric IDs naturally (e.g. IS2 comes before IS10, and IS21021 comes before IS21021.2)
+    return idA.localeCompare(idB, undefined, { numeric: true });
+  })
+  // ---------------------------
+  .map(([investId, investments]) => {
+      const sortedInvestments = sortInvestmentsByYear(investments);
+      const latestInvestment = sortedInvestments[sortedInvestments.length - 1];
+      if (!latestInvestment) return null;
 
-              const isMatured = checkIfMatured(latestInvestment.maturityDate);
-              const daysRemaining = calculateDaysRemaining(latestInvestment.maturityDate);
-              const hasAnyReinvestment = sortedInvestments.some(inv => getIsReinvested(inv));
-              const hasAddToPrincipal = sortedInvestments.some(inv => getAddToPrincipal(inv));
+      const isMatured = checkIfMatured(latestInvestment.maturityDate);
+      const daysRemaining = calculateDaysRemaining(latestInvestment.maturityDate);
+      const hasAnyReinvestment = sortedInvestments.some(inv => getIsReinvested(inv));
+      const hasAddToPrincipal = sortedInvestments.some(inv => getAddToPrincipal(inv));
 
+      // ... rest of your return code
               // --- 1. CARD CALCULATION LOGIC ---
 
               // A. Find initial investment (non-reinvestment year with highest amount)
