@@ -1397,14 +1397,29 @@
 // export default Investment;
 import React, { useEffect, useState } from "react";
 import { StatsCard } from "@/components/dashboard/StatsCard";
-import ReportDownloader from "@/components/Report/ReportDownloader";
+// Importing from the current folder (pages/investors)
+
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
-import { ReceiptIndianRupee, Tags, User, Calendar, TrendingUp, Clock, CheckCircle, XCircle, RefreshCw, RotateCcw, CreditCard, FileText, IndianRupee, CalendarClock, Minus } from "lucide-react";
+import { 
+  ReceiptIndianRupee, Tags, User, Calendar, TrendingUp, Clock, 
+  CheckCircle, XCircle, RefreshCw, RotateCcw, CreditCard, 
+  DollarSign, FileText, Repeat, IndianRupee, CalendarClock, Minus,
+  FileDown, Download, Pencil, Save, X, IdCard, MapPin, UserCheck
+} from "lucide-react"; 
 import { useData } from "@/context/DataContext";
 import BarChartOverview from "@/components/dashboard/BarCharOverview";
+import { useParams } from "react-router-dom";
 import ViewToggleSwitch from "@/components/Toggle/ViewToggleSwitch";
 import DataTable from "@/components/Table/DataTable";
-import { useAuth } from "../../context/AuthContext";
+import API from "../../axios";
+// --- NEW IMPORTS FOR PDF ---
+import { useAuth } from "@/context/AuthContext";
+import { PDFDownloadLink } from '@react-pdf/renderer';
+// Import the specific components for different styles
+import ReportDownloader from "../investors/ReportDownloaders"; 
+import IndividualAgreementdetail from "../investors/IndividualAgreementdetail";
+import ConsolidatedAgreementDocument from "../investors/ConsolidatedAgreementDocument";
+import InvestorAgreementForm from "../investors/InvestorAgreementForm";
 
 function Investment() {
   
@@ -1583,9 +1598,14 @@ function Investment() {
     },
   ];
   
-  const { individualSummaryContext } = useData();
-  const { user } = useAuth();
-  
+ const { individualSummaryContext } = useData();
+  const { user } = useAuth(); // Get logged-in user
+  const { id: paramId } = useParams(); // Get ID from URL
+
+  // --- AUTH LOGIC ---
+  // If Admin: use URL ID. If Investor: use their own ID.
+  const id = user?.role === 'admin' ? paramId : user?.investorId;
+
   const [filteredList, setFilteredList] = useState([]);
   const [financialYears, setFinancialYears] = useState([]);
   const [selectedFY, setSelectedFY] = useState("ALL");
@@ -1605,16 +1625,42 @@ function Investment() {
     activeInvestments: 0,
     maturedInvestments: 0,
     reinvestedInvestments: 0,
-    paidInvestments: 0,
-    unpaidInvestments: 0,
+    paidInvestments: 0, 
+    unpaidInvestments: 0, 
     totalReinvestedAmount: 0,
     totalReinvestedToPrincipal: 0,
     totalReinvestedNotAdded: 0,
     reinvestedInvestmentIds: []
   });
   const [investorInfo, setInvestorInfo] = useState(null);
+
+  // --- MODAL STATE (Updated to support two types) ---
+  // null = closed, 'main' = Consolidated (S/o, Address), 'individual' = Full Details
+  const [editModalType, setEditModalType] = useState(null);
+  const [selectedInvestId, setSelectedInvestId] = useState(null);
+  const [formData, setFormData] = useState({
+    address: "", fatherName: "", nomineeName: "", nomineeRelationship: "", 
+    aadhaarNo: "", nomineeAadhaarNo: "", nomineeAddress: ""
+  });
   
   const handleToggle = (newView) => setView(newView);
+
+  // Find the most recent payment dates from all investments
+  const allInvestments = individualSummaryContext.filter((i) => i.investorId._id === id);
+  const allPaidInvestments = allInvestments.filter(inv => 
+    (inv.paidInvestmentAmount > 0 || inv.paidReturnsAmount > 0) && 
+    (inv.paidInvestmentDate || inv.paidReturnsDate)
+  );
+
+  // Find the most recent principal payment date
+  const mostRecentPrincipalDate = allPaidInvestments
+    .filter(inv => inv.paidInvestmentDate)
+    .sort((a, b) => new Date(b.paidInvestmentDate) - new Date(a.paidInvestmentDate))[0]?.paidInvestmentDate;
+
+  // Find the most recent returns payment date  
+  const mostRecentReturnsDate = allPaidInvestments
+    .filter(inv => inv.paidReturnsDate)
+    .sort((a, b) => new Date(b.paidReturnsDate) - new Date(a.paidReturnsDate))[0]?.paidReturnsDate;
   
   // --- HELPER FUNCTIONS ---
   const getYear = (yearSummaryId) => {
@@ -1829,11 +1875,7 @@ function Investment() {
 
   // --- EFFECTS ---
   useEffect(() => {
-    if (!user || !user.investorId) return;
-    
-    const allRecords = individualSummaryContext.filter(
-      (i) => i.investorId._id === user.investorId
-    );
+    const allRecords = individualSummaryContext.filter((i) => i.investorId._id === id);
 
     // 1. Math logic: Background work uses ALL records (hidden + visible)
     const totalStats = calculateNetAmounts(allRecords);
@@ -1846,13 +1888,25 @@ function Investment() {
     const years = [...new Set(allRecords.map((x) => getYear(x.yearSummaryId)).filter(y => y))].sort();
     setFinancialYears(years);
 
-    if (allRecords.length > 0) setInvestorInfo(allRecords[0].investorId);
-  }, [individualSummaryContext, user]);
+    if (allRecords.length > 0) {
+        const inv = allRecords[0].investorId;
+        setInvestorInfo(inv);
+        // Initialize form data if available
+        setFormData({
+            address: inv.address || "",
+            fatherName: inv.fatherName || "",
+            nomineeName: inv.nomineeName || "",
+            nomineeRelationship: inv.nomineeRelationship || "",
+            aadhaarNo: inv.aadhaarNo || "", // Init Aadhaar
+            nomineeAadhaarNo: inv.nomineeAadhaarNo || "",
+            nomineeAddress: inv.nomineeAddress || ""
+        });
+    }
+  }, [individualSummaryContext, id]);
 
   useEffect(() => {
-    if (!user || !user.investorId || !individualSummaryContext) return;
-    
-    const allRecords = individualSummaryContext.filter((i) => i.investorId._id === user.investorId);
+    if (!individualSummaryContext) return;
+    const allRecords = individualSummaryContext.filter((i) => i.investorId._id === id);
 
     if (selectedFY === "ALL") {
        // Removed filter here too
@@ -1864,24 +1918,103 @@ function Investment() {
        setFilteredList(recordsInFY);
        setStats(calculateNetAmounts(recordsInFY));
     }
-  }, [selectedFY, individualSummaryContext, user]);
+  }, [selectedFY, individualSummaryContext, id]);
 
-  // Find the most recent payment dates from all investments
-  const allInvestments = individualSummaryContext.filter((i) => i.investorId._id === user?.investorId);
-  const allPaidInvestments = allInvestments.filter(inv => 
-    (inv.paidInvestmentAmount > 0 || inv.paidReturnsAmount > 0) && 
-    (inv.paidInvestmentDate || inv.paidReturnsDate)
-  );
+  // --- FORM HANDLERS ---
+  const handleInputChange = (e) => {
+    const { name, value } = e.target;
+    setFormData(prev => ({ ...prev, [name]: value }));
+  };
 
-  // Find the most recent principal payment date
-  const mostRecentPrincipalDate = allPaidInvestments
-    .filter(inv => inv.paidInvestmentDate)
-    .sort((a, b) => new Date(b.paidInvestmentDate) - new Date(a.paidInvestmentDate))[0]?.paidInvestmentDate;
+  // Open modal for specific Investment ID (Nominee details)
+  const handleOpenNomineeModal = (investment) => {
+    setEditModalType('individual');
+    setSelectedInvestId(investment.investId); // Lock onto this ID
+    
+    // Load existing data from this investment, or fallback to global investor info
+    setFormData({
+       address: investment.address || investorInfo.address || "",
+       fatherName: investment.fatherName || investorInfo.fatherName || "",
+       aadhaarNo: investment.aadhaarNo || investorInfo.aadhaarNo || "",
+       nomineeName: investment.nomineeName || "",
+       nomineeRelationship: investment.nomineeRelationship || "",
+       nomineeAadhaarNo: investment.nomineeAadhaarNo || "",
+       nomineeAddress: investment.nomineeAddress || ""
+    });
+  };
 
-  // Find the most recent returns payment date  
-  const mostRecentReturnsDate = allPaidInvestments
-    .filter(inv => inv.paidReturnsDate)
-    .sort((a, b) => new Date(b.paidReturnsDate) - new Date(a.paidReturnsDate))[0]?.paidReturnsDate;
+  // Open modal for Global details (Header button)
+  const handleOpenMainModal = () => {
+      setEditModalType('main');
+      setSelectedInvestId(null);
+      setFormData({
+         address: investorInfo.address || "",
+         fatherName: investorInfo.fatherName || "",
+         aadhaarNo: investorInfo.aadhaarNo || "",
+         nomineeName: "", nomineeRelationship: "", nomineeAadhaarNo: "", nomineeAddress: ""
+      });
+  };
+
+  // const handleSaveDetails = () => {
+  //   if (editModalType === 'individual' && selectedInvestId) {
+  //       // Logic: Find the specific investment in the list and update ONLY that one
+  //       setFullList(prevList => prevList.map(inv => {
+  //           if (inv.investId === selectedInvestId) {
+  //               // Merge the new form data into this specific investment object
+  //               return { ...inv, ...formData };
+  //           }
+  //           return inv;
+  //       }));
+  //   } else {
+  //       // Logic: Update global investor info (for the Header button)
+  //       setInvestorInfo(prev => ({ ...prev, ...formData }));
+  //   }
+    
+  //   // Close modal
+  //   setEditModalType(null); 
+  //   setSelectedInvestId(null);
+  // };
+// --- PLACE THIS INSIDE Investment.jsx (Before the return statement) ---
+
+// Inside Investment.jsx
+
+  const handleSaveDetails = async () => {
+    try {
+      // 1. Nominee Details (Individual Mode)
+      if (editModalType === 'individual' && selectedInvestId) {
+        
+        // ✅ NEW URL: Points to your new agreementForm route
+        const response = await API.put(`/agreement/nominee/${selectedInvestId}`, formData);
+        
+        if (response.status === 200) {
+          const updateList = (list) => list.map(item => 
+            item.investId === selectedInvestId ? { ...item, ...formData } : item
+          );
+          setFullList(prev => updateList(prev));
+          setFilteredList(prev => updateList(prev));
+          alert("✅ Nominee Details Saved Successfully!");
+        }
+      } 
+      // 2. Global Profile (Main Mode)
+      else {
+        
+        // ✅ NEW URL: Points to your new agreementForm route
+        const response = await API.put(`/agreement/profile/${investorInfo._id}`, formData);
+        
+        if (response.status === 200) {
+          setInvestorInfo(prev => ({ ...prev, ...formData }));
+          alert("✅ Investor Profile Updated Successfully!");
+        }
+      }
+    } catch (error) {
+      console.error("❌ Save Failed:", error);
+      const msg = error.response?.data?.message || "Error saving data.";
+      alert(`Error: ${msg}`);
+    } finally {
+      setEditModalType(null);
+      setSelectedInvestId(null);
+    }
+  };
 
   const investmentGroups = fullList.reduce((acc, item) => {
     if (!acc[item.investId]) acc[item.investId] = [];
@@ -1918,35 +2051,56 @@ function Investment() {
   };
 
   return (
-    <div className="space-y-6 px-6">
+    <div className="space-y-6 px-6 relative">
+
+      {/* --- CONDITIONAL EDIT MODAL --- */}
+      <InvestorAgreementForm 
+        isOpen={!!editModalType} 
+        onClose={() => setEditModalType(null)} 
+        formData={formData} 
+        handleInputChange={handleInputChange} 
+        onSave={handleSaveDetails} 
+        mode={editModalType} 
+      />
 
       {/* Investor Info Header */}
       {investorInfo && (
         <div className="border rounded-xl p-6 bg-gradient-to-r from-primary/5 to-secondary/5">
-          <div className="flex items-center gap-4">
-            <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
-              <User className="w-8 h-8 text-primary" />
+          <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+            <div className="flex items-center gap-4">
+                <div className="w-16 h-16 rounded-full bg-primary/10 flex items-center justify-center">
+                <User className="w-8 h-8 text-primary" />
+                </div>
+                <div>
+                <h2 className="text-2xl font-bold">{investorInfo.name}</h2>
+                <p className="text-muted-foreground">
+                    Investor ID: {investorInfo.customId || investorInfo._id}
+                </p>
+                <div className="flex items-center gap-4 mt-2">
+                    <div className="flex items-center gap-2">
+                    <div className="w-3 h-3 rounded-full bg-green-500 animate-pulse"></div>
+                    <span className="text-sm font-medium">{stats.activeInvestments} Active</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                    <div className="w-3 h-3 rounded-full bg-red-500"></div>
+                    <span className="text-sm font-medium">{stats.maturedInvestments} Matured</span>
+                    </div>
+                    <div className="flex items-center gap-2">
+                    <div className="w-3 h-3 rounded-full bg-blue-500"></div>
+                    <span className="text-sm font-medium">{stats.reinvestedInvestments} Reinvested</span>
+                    </div>
+                </div>
+                </div>
             </div>
-            <div>
-              <h2 className="text-2xl font-bold">{investorInfo.name}</h2>
-              <p className="text-muted-foreground">
-                Investor ID: {investorInfo.customId || investorInfo._id}
-              </p>
-              <div className="flex items-center gap-4 mt-2">
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-green-500 animate-pulse"></div>
-                  <span className="text-sm font-medium">{stats.activeInvestments} Active</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-red-500"></div>
-                  <span className="text-sm font-medium">{stats.maturedInvestments} Matured</span>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="w-3 h-3 rounded-full bg-blue-500"></div>
-                  <span className="text-sm font-medium">{stats.reinvestedInvestments} Reinvested</span>
-                </div>
-              </div>
-            </div>
+
+            {/* MAIN HEADER BUTTON: Opens 'main' type (Only Address & S/o) */}
+            <button 
+                onClick={handleOpenMainModal}
+                className="flex items-center gap-2 px-5 py-2.5 text-sm font-bold text-blue-700 bg-blue-50 border-2 border-blue-200 rounded-lg shadow-sm hover:bg-blue-100 hover:border-blue-300 hover:shadow-md transition-all duration-200"
+            >
+                <Pencil className="w-4 h-4" />
+                Update Details
+            </button>
           </div>
         </div>
       )}
@@ -1970,6 +2124,31 @@ function Investment() {
         </div>
 
         <div className="flex items-center gap-3">
+            
+          {/* --- UPDATED: DOWNLOAD ALL AGREEMENTS BUTTON --- */}
+          {investorInfo && fullList.length > 0 && (
+            <PDFDownloadLink
+              document={
+                <ConsolidatedAgreementDocument 
+                  investor={investorInfo} // This now includes updated formData details
+                  investments={fullList} 
+                />
+              }
+              fileName={`Agreement_Full_${investorInfo?.name.replace(/\s+/g, '_')}.pdf`}
+            >
+              {({ blob, url, loading, error }) => (
+                <button 
+                  className="flex items-center gap-2 px-3 py-2 text-sm font-medium text-white bg-green-700 rounded-md hover:bg-green-800 disabled:opacity-50"
+                  disabled={loading}
+                  title="Download All Agreements"
+                >
+                  <FileDown className="w-4 h-4" />
+                  {loading ? 'Generating...' : 'All Agreements'}
+                </button>
+              )}
+            </PDFDownloadLink>
+          )}
+
           <ReportDownloader 
             data={filteredList}
             title={`Investment Report - ${selectedFY}`}
@@ -1989,13 +2168,13 @@ function Investment() {
         />
         <StatsCard
           title={`Total Returns ${selectedFY === "ALL" ? "" : "in " + selectedFY}`}
-          value={formatCurrency(stats.totalOriginalReturns)}  
+          value={formatCurrency(stats.totalOriginalReturns)}   
           icon={<TrendingUp className="w-5 h-5" />}
           description="Returns earned"
         />
         <StatsCard
           title={`Portfolio Value ${selectedFY === "ALL" ? "" : "in " + selectedFY}`}
-          value={formatCurrency(stats.totalPortfolioValue)}  
+          value={formatCurrency(stats.totalPortfolioValue)}   
           icon={<ReceiptIndianRupee className="w-5 h-5" />}
           description="Investment + Returns"
         />
@@ -2083,16 +2262,24 @@ function Investment() {
       <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6 mt-10">
         {view === "card" && ( 
           <>
-            {Object.entries(getFilteredInvestmentGroups()).map(([investId, investments]) => {
-              const sortedInvestments = sortInvestmentsByYear(investments);
-              const latestInvestment = sortedInvestments[sortedInvestments.length - 1];
-              if (!latestInvestment) return null;
+          {Object.entries(getFilteredInvestmentGroups())
+  // --- ADD THIS SORT BLOCK ---
+  .sort(([idA], [idB]) => {
+    // This sorts alphanumeric IDs naturally (e.g. IS2 comes before IS10, and IS21021 comes before IS21021.2)
+    return idA.localeCompare(idB, undefined, { numeric: true });
+  })
+  // ---------------------------
+  .map(([investId, investments]) => {
+      const sortedInvestments = sortInvestmentsByYear(investments);
+      const latestInvestment = sortedInvestments[sortedInvestments.length - 1];
+      if (!latestInvestment) return null;
 
-              const isMatured = checkIfMatured(latestInvestment.maturityDate);
-              const daysRemaining = calculateDaysRemaining(latestInvestment.maturityDate);
-              const hasAnyReinvestment = sortedInvestments.some(inv => getIsReinvested(inv));
-              const hasAddToPrincipal = sortedInvestments.some(inv => getAddToPrincipal(inv));
+      const isMatured = checkIfMatured(latestInvestment.maturityDate);
+      const daysRemaining = calculateDaysRemaining(latestInvestment.maturityDate);
+      const hasAnyReinvestment = sortedInvestments.some(inv => getIsReinvested(inv));
+      const hasAddToPrincipal = sortedInvestments.some(inv => getAddToPrincipal(inv));
 
+      // ... rest of your return code
               // --- 1. CARD CALCULATION LOGIC ---
 
               // A. Find initial investment (non-reinvestment year with highest amount)
@@ -2164,7 +2351,7 @@ function Investment() {
                   totalPaidReturnsActual += pRet;
 
                   if (showReturnsOnDashboard) {
-                     totalPaidReturns += pRet;
+                      totalPaidReturns += pRet;
                   }
                 }
               });
@@ -2256,6 +2443,42 @@ function Investment() {
                           </span>
                         </div>
                       </div>
+
+                      {/* --- RIGHT SIDE ACTIONS (Download + Edit) --- */}
+                      <div className="flex flex-col items-end gap-2 ml-2">
+                          
+                          {/* 1. Download Individual Agreement Button */}
+                          <PDFDownloadLink
+                            document={
+                               <IndividualAgreementdetail 
+                                  investor={investorInfo} // Includes updated formData
+                                  investments={[latestInvestment]} 
+                               />
+                            }
+                            fileName={`Agreement_${investId}.pdf`}
+                          >
+                            
+                            {({ blob, url, loading, error }) => (
+                                 <button 
+                                  className="flex items-center gap-2 px-3 py-1.5 text-xs font-medium text-green-700 bg-green-50 hover:bg-green-100 border border-green-200 rounded-md transition-colors"
+                                  title="Download Agreement"
+                                  disabled={loading}
+                               >
+                                  {loading ? <Clock className="w-4 h-4 animate-spin"/> : <Download className="w-4 h-4" />}
+                                  <span>Download Individual Agreement</span>
+                               </button>
+                            )}
+                          </PDFDownloadLink>
+
+                          {/* 2. CARD UPDATE BUTTON: Opens 'individual' modal (All Fields) */}
+                        <button 
+        onClick={() => handleOpenNomineeModal(latestInvestment)} 
+        className="flex items-center gap-2 px-3 py-2 text-xs font-semibold text-white bg-blue-600 hover:bg-blue-700 rounded-md shadow-sm transition-all duration-200"
+    >
+        <Pencil className="w-3.5 h-3.5" /> Nominee Details
+    </button>
+</div>
+
                     </div>
                   </CardHeader>
               
@@ -2355,7 +2578,7 @@ function Investment() {
                                 <div className="flex justify-between items-center">
                                     <span className="text-xs text-green-600">Paid:</span>
                                     <span className="font-medium text-green-600">
-                                        {formatCurrency(totalPaidInvestment)} 
+                                      {formatCurrency(totalPaidInvestment)} 
                                     </span>
                                 </div>
                                 <div className="flex justify-between items-center border-t pt-1">
@@ -2377,7 +2600,7 @@ function Investment() {
                                 <div className="flex justify-between items-center">
                                     <span className="text-xs text-green-600">Paid:</span>
                                     <span className="font-medium text-green-600">
-                                        {formatCurrency(displayTotalPaidReturns)} 
+                                      {formatCurrency(displayTotalPaidReturns)} 
                                     </span>
                                 </div>
                                 <div className="flex justify-between items-center border-t pt-1">
@@ -2605,7 +2828,7 @@ function Investment() {
                                     </p>
                                   )}
                                   {addToPrincipal ? (
-                                    <p className="text-xs text-blue-600 dark:text-blue-400">
+                                    <p className="text-xs text-dark blue-600 dark:text-blue-400">
                                       ✓ Added to principal calculation
                                     </p>
                                   ) : (
@@ -2798,11 +3021,8 @@ function Investment() {
           })}
         </div>
       )}
-
-      
     </div>
   );
-
 }
 
 export default Investment;

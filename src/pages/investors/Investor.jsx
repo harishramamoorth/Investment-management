@@ -34,6 +34,7 @@ import { AvatarFallback } from "@radix-ui/react-avatar";
 import AddInvestors from "@/components/models/AddInvestors";
 import { useData } from "@/context/DataContext";
 import { useAuth } from "@/context/AuthContext";
+
 import API from "../../axios";
 import {
   AlertDialog,
