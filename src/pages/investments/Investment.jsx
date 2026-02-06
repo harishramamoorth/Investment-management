@@ -2244,6 +2244,12 @@ function Investment() {
           icon={<Minus className="w-5 h-5 text-amber-600" />}
           description="Returns amount pending"
         />
+        <StatsCard
+          title={`Net Balance Due ${selectedFY === "ALL" ? "" : "in " + selectedFY}`}
+          value={formatCurrency(stats.netTotalDue)}   
+          icon={<ReceiptIndianRupee className="w-5 h-5 text-amber-600" />}
+          description="Remaining Inv. + Remaining Ret."
+        />
       </div>
 
       {/* Investment Details - Table View */}
@@ -2264,9 +2270,27 @@ function Investment() {
           <>
           {Object.entries(getFilteredInvestmentGroups())
   // --- ADD THIS SORT BLOCK ---
-  .sort(([idA], [idB]) => {
-    // This sorts alphanumeric IDs naturally (e.g. IS2 comes before IS10, and IS21021 comes before IS21021.2)
-    return idA.localeCompare(idB, undefined, { numeric: true });
+  // .sort(([idA], [idB]) => {
+  //   // This sorts alphanumeric IDs naturally (e.g. IS2 comes before IS10, and IS21021 comes before IS21021.2)
+  //   return idA.localeCompare(idB, undefined, { numeric: true });
+  // })
+  .sort(([idA, invListA], [idB, invListB]) => {
+      // 1. Helper to find the latest investment for status check
+      const sortedA = sortInvestmentsByYear(invListA);
+      const latestA = sortedA[sortedA.length - 1];
+      const isMaturedA = checkIfMatured(latestA?.maturityDate);
+
+      const sortedB = sortInvestmentsByYear(invListB);
+      const latestB = sortedB[sortedB.length - 1];
+      const isMaturedB = checkIfMatured(latestB?.maturityDate);
+
+      // 2. Primary Sort: Active (false) comes before Matured (true)
+      if (isMaturedA !== isMaturedB) {
+        return isMaturedA ? 1 : -1;
+      }
+
+      // 3. Secondary Sort: If status is same, sort by ID
+      return idA.localeCompare(idB, undefined, { numeric: true });
   })
   // ---------------------------
   .map(([investId, investments]) => {

@@ -964,7 +964,85 @@ function IndvidualSummary() {
   const [editFySummary, setEditFySummary] = useState(null);
   const [infoDialog, setInfoDialog] = useState({ open: false, type: "", message: "" });
   const [confirmDialog, setConfirmDialog] = useState({ open: false, projectId: null });
-  const [filterValues, setFilterValues] = useState({ fySummary: [], investor: [] });
+ // 1. Update Initial State to support Range (Start/End)
+  const [filterValues, setFilterValues] = useState({ 
+    startFy: "", 
+    endFy: "", 
+    investor: [] 
+  });
+
+  // ... keep existing code ...
+
+  // 2. Add this NEW Memoized calculation for Excel Data just before the return()
+ // 2. Add this NEW Memoized calculation for Excel Data
+  const downloadData = useMemo(() => {
+    if (!fySummary || fySummary.length === 0) return [];
+
+    // Helper: Handles "Yes", "yes ", "true", true, 1, etc.
+    const isTrue = (val) => {
+       if (val === true || val === 1) return true;
+       if (typeof val === "string") {
+          const cleanVal = val.trim().toLowerCase(); // Remove spaces and lowercase
+          return cleanVal === "true" || cleanVal === "yes";
+       }
+       return false;
+    };
+
+    // Helper: Handles numbers with commas (e.g., "50,000") or standard numbers
+    const getAmount = (val) => {
+       if (typeof val === 'number') return val;
+       if (!val) return 0;
+       // Remove commas if present and convert
+       return Number(String(val).replace(/,/g, '')) || 0;
+    };
+
+    // --- UPDATED TOTAL LOGIC ---
+    const totalInvestment = fySummary.reduce((sum, item) => {
+      const val = getAmount(item.amount);
+      
+      const isReinvested = isTrue(item.reinvested);
+      const isAddToPrincipal = isTrue(item.addToPrincipal);
+
+      // RULE 1: Fresh Investment (Reinvested is False) -> ADD
+      if (!isReinvested) {
+        return sum + val;
+      }
+
+      // RULE 2: Reinvestment (Reinvested is True) -> ONLY Add if addToPrincipal is True
+      if (isReinvested && isAddToPrincipal) {
+        return sum + val;
+      }
+
+      // RULE 3: Reinvestment (Reinvested is True) AND addToPrincipal is False -> DO NOT ADD
+      return sum;
+    }, 0);
+
+    const totalReturns = fySummary.reduce((sum, item) => sum + getAmount(item.consolidatedProfit), 0);
+    const totalCurrentReturns = fySummary.reduce((sum, item) => sum + getAmount(item.currentYearReturns), 0);
+    const totalReinvestedAmount = fySummary.reduce((sum, item) => sum + getAmount(item.reinvestedAmount), 0);
+
+    // Create a Total Row Object
+    const totalRow = {
+      investId: "TOTALS",
+      yearSummaryId: { year: "" },
+      investorId: { name: "" },
+      date: "",
+      amount: totalInvestment, // <--- Correctly Calculated Total
+      reinvested: "",
+      // reinvestedAmount: totalReinvestedAmount,
+      agreementDate: "",
+      lockinYears: "",
+      maturityDate: "",
+      shareRatio: "",
+      currentYearReturns: totalCurrentReturns,
+      previousYearDueProfit: "",
+      consolidatedProfit: totalReturns,
+      returnsOnInvestment: ""
+    };
+
+    // Return Data + Total Row appended at the end
+    return [...fySummary, totalRow];
+  }, [fySummary]);
   const navigate = useNavigate();
 
   const handleToggle = (newView) => setView(newView);
@@ -1179,19 +1257,30 @@ function IndvidualSummary() {
   // ---------------------
   // FILTERING LOGIC
   // ---------------------
+// --- UPDATED FILTERING LOGIC ---
   const applyFilters = (filters, dataset = allFySummary) => {
-    const fyFilter = Array.isArray(filters?.fySummary) ? filters.fySummary : filters?.fySummary ? [filters.fySummary] : [];
-    const investorFilter = Array.isArray(filters?.investor) ? filters.investor : filters?.investor ? [filters.investor] : [];
-
-    const fyIsAll = fyFilter.includes(ALL_YEARS_VALUE);
-    const selectedFy = fyIsAll ? [] : fyFilter;
+    const startFy = filters.startFy;
+    const endFy = filters.endFy;
+    const investorFilter = Array.isArray(filters?.investor) ? filters.investor : [];
 
     let filtered = [...dataset];
 
-    // Filter Dataset for Table View
-    if (fyFilter.length > 0 && !fyIsAll) {
-      filtered = filtered.filter((p) => selectedFy.includes(p?.yearSummaryId?.year));
+    // 1. Filter by Year Range
+    if (startFy && endFy) {
+      filtered = filtered.filter((item) => {
+        const itemYear = item?.yearSummaryId?.year;
+        if (!itemYear) return false;
+        
+        // Extract the first part of the year (e.g., "2024" from "2024-2025")
+        const itemStartYear = parseInt(itemYear.split("-")[0]);
+        const filterStartYear = parseInt(startFy.split("-")[0]);
+        const filterEndYear = parseInt(endFy.split("-")[0]);
+
+        return itemStartYear >= filterStartYear && itemStartYear <= filterEndYear;
+      });
     }
+
+    // 2. Filter by Investor
     if (investorFilter.length > 0) {
       filtered = filtered.filter((p) => investorFilter.includes(p?.investorId?.name));
     }
@@ -1199,43 +1288,52 @@ function IndvidualSummary() {
     setFySummary(filtered);
 
     // Calculate Stats
-    calculateAndSetStats(filtered, dataset, {
-      fySummary: fyIsAll ? [ALL_YEARS_VALUE] : selectedFy,
-      investor: investorFilter,
-    });
+    calculateAndSetStats(filtered, dataset, filters);
+    setFilterValues(filters);
   };
 
-  // --- UI HANDLERS ---
-  const onFySelectChange = (e) => {
-    const selectedOptions = Array.from(e.target.selectedOptions).map((o) => o.value);
-    if (selectedOptions.includes(ALL_YEARS_VALUE)) {
-      applyFilters({ ...filterValues, fySummary: [ALL_YEARS_VALUE] });
-    } else {
-      applyFilters({ ...filterValues, fySummary: selectedOptions });
-    }
+  // --- UPDATED HANDLERS ---
+  
+// ... existing handleYearRangeChange code ...
+  const handleYearRangeChange = (type, value) => {
+    const newFilters = { ...filterValues, [type]: value };
+    
+    // Auto-select corresponding end/start if empty to make range valid immediately
+    if (type === "startFy" && !newFilters.endFy) newFilters.endFy = value;
+    if (type === "endFy" && !newFilters.startFy) newFilters.startFy = value;
+
+    applyFilters(newFilters);
   };
 
+  // 👇👇 PASTE THE MISSING FUNCTION HERE 👇👇
   const onApplyFilterComp = (filtersFromComp) => {
     const merged = {
-      fySummary: filterValues?.fySummary || [],
-      investor: filtersFromComp?.investor || [],
+      ...filterValues, 
+      investor: filtersFromComp?.investor || [], 
     };
     applyFilters(merged);
   };
+  // 👆👆 -------------------------------- 👆👆
 
-  const chartsByYear = useMemo(() => {
-    const fySelected = filterValues?.fySummary || [];
-    let yearsToRender = [];
+ 
+ const chartsByYear = useMemo(() => {
+    // 1. Get unique years from the currently filtered data
+    let yearsToRender = Array.from(new Set(fySummary.map((s) => s?.yearSummaryId?.year).filter(Boolean)));
 
-    if (fySelected.includes(ALL_YEARS_VALUE)) {
-      yearsToRender = fyOptions?.length
-        ? fyOptions.slice()
-        : Array.from(new Set(fySummary.map((s) => s?.yearSummaryId?.year).filter(Boolean)));
-    } else if (fySelected.length > 0) {
-      yearsToRender = fySelected.slice();
-    } else {
-      yearsToRender = Array.from(new Set(fySummary.map((s) => s?.yearSummaryId?.year).filter(Boolean)));
-    }
+    // 2. Sort years ascending (e.g. 2023-2024, 2024-2025)
+    yearsToRender.sort((a, b) => {
+       const startA = parseInt(a.split("-")[0]) || 0;
+       const startB = parseInt(b.split("-")[0]) || 0;
+       return startA - startB;
+    });
+
+    // Helper to clean numbers (remove commas, handle strings) for the Chart
+    const getVal = (val) => {
+       if (typeof val === 'number') return val;
+       if (!val) return 0;
+       // Remove commas and convert to number
+       return Number(String(val).replace(/,/g, '')) || 0;
+    };
 
     const result = yearsToRender.map((yearLabel) => {
       const items = (fySummary || [])
@@ -1243,15 +1341,16 @@ function IndvidualSummary() {
         .map((inv) => ({
           year: yearLabel,
           investId: inv?.investId,
-          consolidatedProfit: inv?.consolidatedProfit || 0,
-          investment: inv?.amount || 0,
+          // --- FIX: Parse numbers so bars render correctly ---
+          consolidatedProfit: getVal(inv?.consolidatedProfit), 
+          investment: getVal(inv?.amount),
           investor: inv?.investorId?.name,
         }));
       return { year: yearLabel, items };
     });
 
     return result;
-  }, [filterValues, fySummary, fyOptions]);
+  }, [fySummary]);
 
   const displayedCards = useMemo(() => {
     const search = (globalFilter || "").toLowerCase();
@@ -1292,28 +1391,49 @@ function IndvidualSummary() {
             New Individual Summary
           </Button>
 
-          <div>
-            <label className="sr-only">Financial Years</label>
+         {/* New Range Selectors */}
+          <div className="flex items-center gap-2 bg-accent rounded-md px-2 py-1 border">
+            <span className="text-xs font-medium text-muted-foreground">FY Range:</span>
+            
+            {/* Start Year */}
             <select
-              multiple
-              className="border rounded px-3 py-2 w-30 max-h-20 overflow-y-auto"
-              value={
-                filterValues.fySummary && filterValues.fySummary.length > 0
-                  ? filterValues.fySummary
-                  : []
-              }
-              onChange={onFySelectChange}
-              title="Hold Ctrl/Cmd to multi-select. Select 'All Years' to show all."
+              className="bg-transparent text-sm focus:outline-none cursor-pointer"
+              value={filterValues.startFy}
+              onChange={(e) => handleYearRangeChange("startFy", e.target.value)}
             >
-              <option value={ALL_YEARS_VALUE}>All Years</option>
-              {fyOptions.map((fy) => (
-                <option key={fy} value={fy}>
-                  {fy}
-                </option>
+              <option value="">Start Year</option>
+              {/* Sort options usually descending, reverse for Start year convenience if needed */}
+              {[...fyOptions].reverse().map((fy) => (
+                <option key={`start-${fy}`} value={fy}>{fy}</option>
               ))}
             </select>
-          </div>
 
+            <span className="text-muted-foreground">-</span>
+
+            {/* End Year */}
+            <select
+              className="bg-transparent text-sm focus:outline-none cursor-pointer"
+              value={filterValues.endFy}
+              onChange={(e) => handleYearRangeChange("endFy", e.target.value)}
+            >
+              <option value="">End Year</option>
+              {[...fyOptions].reverse().map((fy) => (
+                <option key={`end-${fy}`} value={fy}>{fy}</option>
+              ))}
+            </select>
+            
+            {/* Clear Button */}
+            {(filterValues.startFy || filterValues.endFy) && (
+              <Button 
+                variant="ghost" 
+                size="icon" 
+                className="h-4 w-4 ml-1" 
+                onClick={() => applyFilters({ ...filterValues, startFy: "", endFy: "" })}
+              >
+                <Trash2 className="w-3 h-3" />
+              </Button>
+            )}
+          </div>
           <FilterComp
             fields={[
               { name: "investor", label: "Investor", type: "multiselect", options: investorOptions.map((m) => m.label) },
@@ -1357,26 +1477,26 @@ function IndvidualSummary() {
             </div>
           )}
 
-          <ReportDownloader
-            data={fySummary}
-            title={`Investment Report-${(filterValues.fySummary || []).includes(ALL_YEARS_VALUE) ? "All Years" : (filterValues.fySummary || []).join(", ")}`}
-            columns={[
-              { header: "Investment Id", key: "investId" },
-              { header: "Financial Year", key: "yearSummaryId.year" },
-              { header: "Investor Name", key: "investorId.name" },
-              { header: "Date of Investment", key: "date", type: "date" },
-              { header: "Investment Amount", key: "amount" },
-              { header: "Reinvested", key: "reinvested", cell: (val) => checkBoolean(val) ? "Yes" : "No" },
-              { header: "Reinvested Amount", key: "reinvestedAmount" },
-              { header: "Lockin Years", key: "lockinYears" },
-              { header: "Maturity Date", key: "maturityDate", type: "date" },
-              { header: "Share Ratio", key: "shareRatio" },
-              { header: "Current Year Returns", key: "currentYearReturns" },
-              { header: "Previous Year Due Returns", key: "previousYearDueProfit" },
-              { header: "Consolidated Investment Profit", key: "consolidatedProfit" },
-              { header: "Returns On Investment Ratio", key: "returnsOnInvestment" },
-            ]}
-          />
+        <ReportDownloader
+  data={downloadData} // Use the new variable with totals included
+  title={`Investment Report (${filterValues.startFy || "Start"} to ${filterValues.endFy || "End"})`}
+  columns={[
+    { header: "Investment Id", key: "investId" },
+    { header: "Financial Year", key: "yearSummaryId.year" },
+    { header: "Investor Name", key: "investorId.name" },
+    { header: "Date of Investment", key: "date", type: "date" },
+    { header: "Investment Amount", key: "amount" }, // Total will appear here
+    { header: "Reinvested", key: "reinvested", cell: (val) => val === "" ? "" : (checkBoolean(val) ? "Yes" : "No") },
+    { header: "Reinvested Amount", key: "reinvestedAmount" },
+    { header: "Lockin Years", key: "lockinYears" },
+    { header: "Maturity Date", key: "maturityDate", type: "date" },
+    { header: "Share Ratio", key: "shareRatio" },
+    { header: "Current Year Returns", key: "currentYearReturns" },
+    { header: "Previous Year Due Returns", key: "previousYearDueProfit" },
+    { header: "Consolidated Investment Profit", key: "consolidatedProfit" }, // Total will appear here
+    { header: "Returns On Investment Ratio", key: "returnsOnInvestment" },
+  ]}
+/>
 
           <div className="space-y-6">
             {chartsByYear.map((chartDataObj) => {

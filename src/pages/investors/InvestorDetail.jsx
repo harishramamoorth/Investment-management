@@ -4878,6 +4878,12 @@ const handleOpenMainModal = () => {
           icon={<Minus className="w-5 h-5 text-amber-600" />}
           description="Returns amount pending"
         />
+        <StatsCard
+          title={`Net Balance Due ${selectedFY === "ALL" ? "" : "in " + selectedFY}`}
+          value={formatCurrency(stats.netTotalDue)}   
+          icon={<ReceiptIndianRupee className="w-5 h-5 text-amber-600" />}
+          description="Remaining Inv. + Remaining Ret."
+        />
       </div>
 
       {/* Investment Details - Table View */}
@@ -4898,9 +4904,27 @@ const handleOpenMainModal = () => {
           <>
           {Object.entries(getFilteredInvestmentGroups())
   // --- ADD THIS SORT BLOCK ---
-  .sort(([idA], [idB]) => {
-    // This sorts alphanumeric IDs naturally (e.g. IS2 comes before IS10, and IS21021 comes before IS21021.2)
-    return idA.localeCompare(idB, undefined, { numeric: true });
+  // .sort(([idA], [idB]) => {
+  //   // This sorts alphanumeric IDs naturally (e.g. IS2 comes before IS10, and IS21021 comes before IS21021.2)
+  //   return idA.localeCompare(idB, undefined, { numeric: true });
+  // })
+  .sort(([idA, invListA], [idB, invListB]) => {
+      // 1. Helper to find the latest investment for status check
+      const sortedA = sortInvestmentsByYear(invListA);
+      const latestA = sortedA[sortedA.length - 1];
+      const isMaturedA = checkIfMatured(latestA?.maturityDate);
+
+      const sortedB = sortInvestmentsByYear(invListB);
+      const latestB = sortedB[sortedB.length - 1];
+      const isMaturedB = checkIfMatured(latestB?.maturityDate);
+
+      // 2. Primary Sort: Active (false) comes before Matured (true)
+      if (isMaturedA !== isMaturedB) {
+        return isMaturedA ? 1 : -1;
+      }
+
+      // 3. Secondary Sort: If status is same, sort by ID
+      return idA.localeCompare(idB, undefined, { numeric: true });
   })
   // ---------------------------
   .map(([investId, investments]) => {
@@ -5025,7 +5049,16 @@ const handleOpenMainModal = () => {
               const shouldDeductPayments = latestInvestment.deductFromTotal !== false;
               
               return (
-                <Card key={investId} className="border-muted-foreground/20 hover:shadow-md transition-shadow">
+                <Card 
+  key={investId} 
+  className={`transition-all duration-300 ${
+    isMatured 
+      // Matured: Light Gray Background, subtle border
+      ? "bg-gray-100 dark:bg-gray-900/50 border-gray-200" 
+      // Active: White Background, Strong Border (primary color), Box Shadow
+      : "bg-white dark:bg-card border-2 border-primary/20 shadow-lg hover:shadow-xl"
+  }`}
+>
                   <CardHeader className="pb-3">
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
