@@ -12,6 +12,7 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, onEdit, onSubmit }) {
     yearSummaryId: "",
     investorId: "",
     investId: "",
+    transactionId: "",
     date: null,
     amount: "",
     agreementDate: null,
@@ -74,6 +75,7 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, onEdit, onSubmit }) {
     }
     setFormData({
       ...editIndSummary,
+      transactionId: editIndSummary.transactionId || "",
       yearSummaryId: editIndSummary?.yearSummaryId?._id || editIndSummary?.yearSummaryId || "",
       investorId: editIndSummary?.investorId?._id || editIndSummary?.investorId || "",
       date: editIndSummary.date ? new Date(editIndSummary.date) : null,
@@ -140,6 +142,13 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, onEdit, onSubmit }) {
             <DateSelect label="Investment Date" value={formData.date} onChange={(v) => setFormData({ ...formData, date: v })} />
             
             <FormInput label="Invested Amount" type="number" value={formData.amount} onChange={(v) => setFormData({ ...formData, amount: v })} icon={<IndianRupee size={16} />} required />
+            <FormInput 
+      label="Transaction ID / Ref Number" 
+      value={formData.transactionId} 
+      onChange={(v) => setFormData({ ...formData, transactionId: v })} 
+      icon={<TagIcon size={16} />} 
+      placeholder="e.g. UTR12345678"
+    />
             <DateSelect label="Agreement Date" value={formData.agreementDate} onChange={(v) => setFormData({ ...formData, agreementDate: v })} />
             <DateSelect label="Maturity Date" value={formData.maturityDate} onChange={(v) => setFormData({ ...formData, maturityDate: v })} />
             <FormInput label="Lock-in Years" type="number" value={formData.lockinYears} onChange={(v) => setFormData({ ...formData, lockinYears: v })} />

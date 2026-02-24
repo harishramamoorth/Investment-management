@@ -440,7 +440,7 @@ const IndividualAgreementdetail = ({ investor, investments }) => {
         const displayFatherName = inv.fatherName || investor.fatherName || investor.spouseName || "N/A";
         const displayAddress = inv.address || investor.address || "N/A";
         const displayAadhaar = inv.aadhaarNo || investor.aadhaarNo || "N/A";
-        
+        const displayTransactionId = inv.transactionId || "N/A";
         // 2. NOMINEE DETAILS:
         // These fields strictly come from the 'inv' object (Specific Investment Data from DB)
         // This ensures every page (investment) has its own unique nominee if saved in DB
@@ -534,7 +534,12 @@ const IndividualAgreementdetail = ({ investor, investments }) => {
               </View>
 
               <Text style={styles.text}>The INVESTOR agrees to invest in the venture and policy of the COMPANY for <Text style={styles.bold}>{inv.lockinYears || 3} Years</Text>.</Text>
-              <Text style={styles.text}>{amountSentence}: <Text style={styles.bold}>{formatCurrency(inv.amount)}</Text> received on <Text style={styles.bold}>{formatDate(inv.date)}</Text>.</Text>
+             <Text style={styles.text}>
+  {amountSentence}: <Text style={styles.bold}>{formatCurrency(inv.amount)}</Text> received on <Text style={styles.bold}>{formatDate(inv.date)}</Text>
+  {inv.transactionId ? ` via Transaction No: ` : ''}
+  {inv.transactionId ? <Text style={styles.bold}>{inv.transactionId}</Text> : ''}
+  .
+</Text>
               
               <Text style={styles.text}>The INVESTOR understands the laws of investment and both the involved parties agree to the following terms and conditions of this contract agreement:</Text>
               <View style={styles.listContainer}>

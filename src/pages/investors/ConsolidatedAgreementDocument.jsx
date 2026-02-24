@@ -194,8 +194,14 @@ const ConsolidatedAgreementDocument = ({ investor, investments }) => {
                     )}
                 </View>
                 <View style={styles.schColTxn}>
-                    <Text style={styles.schText}>{item.transactionId || "-"}</Text>
-                </View>
+        <Text style={[
+            styles.schText, 
+            // Shrink font size if the transaction ID is very long (like UTR numbers)
+            { fontSize: item.transactionId && item.transactionId.length > 12 ? 7 : 9 }
+        ]}>
+            {item.transactionId || "N/A"}
+        </Text>
+    </View>
                 <View style={styles.schColDate}><Text style={styles.schText}>{formatDate(item.agreementDate)}</Text></View>
                 <View style={styles.schColMat}><Text style={styles.schText}>{formatDate(item.maturityDate)}</Text></View>
                 <View style={styles.schColAmt}>
@@ -210,6 +216,7 @@ const ConsolidatedAgreementDocument = ({ investor, investments }) => {
        </View>
     </View>
   );
+ 
 
   return (
     <Document>
