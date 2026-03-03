@@ -1470,6 +1470,8 @@ function Investment() {
     { accessorKey: "date", header: "Investment Date", cell: formatDateCell },
     { accessorKey: "agreementDate", header: "Agreement Date", cell: formatDateCell },
     { accessorKey: "amount", header: "Investment Amount", cell: (info) => formatCurrency(info.getValue()) || "N/A" },
+    { accessorKey: "accountNumber", header: "Account Number", cell: (info) => info.getValue() || "-" },
+    { accessorKey: "transactionId", header: "Transaction ID", cell: (info) => info.getValue() || "-" },
     { 
       accessorKey: "lockinYears", 
       header: "Lockin Years",
@@ -2251,7 +2253,50 @@ function Investment() {
           description="Remaining Inv. + Remaining Ret."
         />
       </div>
+{/* --- WITHDRAWAL RULES NOTE --- */}
+      <div className="bg-gradient-to-r from-blue-50 to-indigo-50 dark:from-blue-900/20 dark:to-indigo-900/20 border border-blue-100 dark:border-blue-800/50 rounded-xl p-5 shadow-sm mt-4">
+        <div className="flex items-center gap-2 mb-4">
+          <div className="bg-blue-200 dark:bg-blue-800 p-1.5 rounded-full text-blue-700 dark:text-blue-200">
+            <span className="text-sm">💡</span>
+          </div>
+          <h3 className="text-base font-semibold text-blue-900 dark:text-blue-100">
+            How Withdrawals Work
+          </h3>
+        </div>
 
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+          {/* Principal Rules */}
+          <div className="bg-white/70 dark:bg-slate-900/50 rounded-lg p-4 border border-blue-100/50 dark:border-blue-800/30 flex gap-3">
+            <div className="mt-0.5">
+              <Clock className="w-5 h-5 text-amber-500" />
+            </div>
+            <div>
+              <span className="block font-semibold text-slate-800 dark:text-slate-200 mb-1">
+                Principal Amount
+              </span>
+              <span className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                Safely locked during the investment term. Available for withdrawal <b>only after maturity</b>.
+              </span>
+            </div>
+          </div>
+
+          {/* Returns Rules */}
+          <div className="bg-white/70 dark:bg-slate-900/50 rounded-lg p-4 border border-blue-100/50 dark:border-blue-800/30 flex gap-3">
+            <div className="mt-0.5">
+              <TrendingUp className="w-5 h-5 text-green-500" />
+            </div>
+            <div>
+              <span className="block font-semibold text-slate-800 dark:text-slate-200 mb-1">
+                Returns & Profits
+              </span>
+              <span className="text-sm text-slate-600 dark:text-slate-400 leading-relaxed">
+                Completely flexible. You can withdraw your earned returns <b>at any time</b> during or after the term.
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+      {/* --- END WITHDRAWAL RULES NOTE --- */}
       {/* Investment Details - Table View */}
       {view === "table" && (
         <div>
@@ -2880,53 +2925,119 @@ function Investment() {
                     </div>
 
                     {/* Investment Details */}
-                    <div className="space-y-2 text-sm">
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <Tags className="w-4 h-4" />
-                        <span>Investment Date:</span>
-                        <span className="font-medium text-foreground"> {formatDate(latestInvestment?.date)}</span>
+                  {/* Investment Details */}
+                    <div className="mt-4 pt-4 border-t border-gray-100 dark:border-gray-800 space-y-3">
+                      
+                      {/* --- Dates & Terms Block --- */}
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400">
+                          <Calendar className="w-4 h-4 opacity-70" />
+                          <span className="text-xs font-medium">Investment Date</span>
+                        </div>
+                        <span className="text-sm font-bold text-gray-900 dark:text-white">
+                          {formatDate(latestInvestment?.date)}
+                        </span>
                       </div>
                       
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <Tags className="w-4 h-4" />
-                        <span>Agreement Date:</span>
-                        <span className="font-medium text-foreground"> {formatDate(latestInvestment?.agreementDate)}</span>
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400">
+                          <Tags className="w-4 h-4 opacity-70" />
+                          <span className="text-xs font-medium">Agreement Date</span>
+                        </div>
+                        <span className="text-sm font-bold text-gray-900 dark:text-white">
+                          {formatDate(latestInvestment?.agreementDate)}
+                        </span>
                       </div>
-                      
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <Tags className="w-4 h-4" />
-                        <span>Lock-in Period:</span>
-                        <span className="font-medium text-foreground"> {formatLockinYears(latestInvestment?.lockinYears)}</span>
+
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400">
+                          <CalendarClock className="w-4 h-4 opacity-70" />
+                          <span className="text-xs font-medium">Lock-in Period</span>
+                        </div>
+                        <span className="text-sm font-bold text-gray-900 dark:text-white">
+                          {formatLockinYears(latestInvestment?.lockinYears)}
+                        </span>
                       </div>
-                      
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <Tags className="w-4 h-4" />
-                        <span>Maturity Date:</span>
-                        <span className="font-medium text-foreground"> {formatDate(latestInvestment?.maturityDate)}</span>
+
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400">
+                          <Clock className="w-4 h-4 opacity-70" />
+                          <span className="text-xs font-medium">Maturity Date</span>
+                        </div>
+                        <span className="text-sm font-bold text-gray-900 dark:text-white">
+                          {formatDate(latestInvestment?.maturityDate)}
+                        </span>
                       </div>
-                      
-                      <div className="flex items-center gap-2 text-muted-foreground">
-                        <ReceiptIndianRupee className="w-4 h-4" />
-                        <span>Share Ratio:</span>
-                        <span className="font-medium text-foreground"> {latestInvestment.shareRatio} % </span>
+
+                      <div className="flex items-center justify-between">
+                        <div className="flex items-center gap-2 text-gray-500 dark:text-gray-400">
+                          <ReceiptIndianRupee className="w-4 h-4 opacity-70" />
+                          <span className="text-xs font-medium">Share Ratio</span>
+                        </div>
+                        <span className="text-sm font-bold text-blue-600 dark:text-blue-400 bg-blue-50 dark:bg-blue-900/20 px-2 py-0.5 rounded-md">
+                          {latestInvestment.shareRatio}%
+                        </span>
                       </div>
-                      
+
+                      {/* --- Countdown Timer --- */}
                       {!isMatured && latestInvestment?.maturityDate && (
-                        <div className="flex items-center gap-2 text-green-600">
-                          <Clock className="w-4 h-4" />
-                          <span className="text-sm">{daysRemaining} days remaining</span>
+                        <div className="flex items-center justify-between bg-emerald-50 dark:bg-emerald-900/20 px-3 py-2 rounded-lg border border-emerald-100 dark:border-emerald-800">
+                          <div className="flex items-center gap-2 text-emerald-700 dark:text-emerald-400">
+                            <Clock className="w-4 h-4 animate-pulse" />
+                            <span className="text-xs font-bold uppercase tracking-wider">Time to Maturity</span>
+                          </div>
+                          <span className="text-sm font-black text-emerald-800 dark:text-emerald-300">
+                            {daysRemaining} days left
+                          </span>
                         </div>
                       )}
-                      
-                      <div className="flex items-start gap-2 text-muted-foreground">
-                        <ReceiptIndianRupee className="w-4 h-4 mt-1" />
-                        <div className="flex-1">
-                          <span>Action Required:</span>
-                          <div className="mt-1 text-sm font-medium text-foreground">
-                            {latestInvestment.action || "No action specified"}
+
+                      {/* --- ACCOUNT NUMBER & TRANSACTION ID (Highlighted Banking Block) --- */}
+                      {((latestInvestment?.accountNumber || sortedInvestments[0]?.accountNumber) || 
+                        (latestInvestment?.transactionId || sortedInvestments[0]?.transactionId)) && (
+                        <div className="bg-indigo-50/50 dark:bg-indigo-900/10 border border-indigo-100 dark:border-indigo-800/50 rounded-xl p-3 space-y-2 mt-2">
+                          
+                          {(latestInvestment?.accountNumber || sortedInvestments[0]?.accountNumber) && (
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-2 text-indigo-600/80 dark:text-indigo-400">
+                                <CreditCard className="w-4 h-4" />
+                                <span className="text-xs font-semibold">Account Number</span>
+                              </div>
+                              <span className="font-mono text-sm font-bold text-indigo-900 dark:text-indigo-200 tracking-wide">
+                                {latestInvestment?.accountNumber || sortedInvestments[0]?.accountNumber}
+                              </span>
+                            </div>
+                          )}
+
+                          {(latestInvestment?.transactionId || sortedInvestments[0]?.transactionId) && (
+                            <div className="flex items-center justify-between">
+                              <div className="flex items-center gap-2 text-indigo-600/80 dark:text-indigo-400">
+                                <FileText className="w-4 h-4" />
+                                <span className="text-xs font-semibold">Transaction ID</span>
+                              </div>
+                              <span className="font-mono text-sm font-bold text-indigo-900 dark:text-indigo-200 tracking-wide">
+                                {latestInvestment?.transactionId || sortedInvestments[0]?.transactionId}
+                              </span>
+                            </div>
+                          )}
+                        </div>
+                      )}
+
+                      {/* --- Action Required Block --- */}
+                      <div className="bg-amber-50 dark:bg-amber-900/20 p-3 rounded-xl border border-amber-100 dark:border-amber-800/50 mt-2">
+                        <div className="flex items-start gap-2.5">
+                          <Tags className="w-4 h-4 text-amber-600 dark:text-amber-400 mt-0.5" />
+                          <div className="flex-1">
+                            <span className="block text-[10px] font-bold text-amber-800/70 dark:text-amber-500/70 uppercase tracking-wider mb-0.5">
+                              Action Required
+                            </span>
+                            <span className="block text-sm font-semibold text-amber-900 dark:text-amber-200 leading-tight">
+                              {latestInvestment.action || "No action specified"}
+                            </span>
                           </div>
                         </div>
                       </div>
+
                     </div>
                   </CardContent>
                 </Card>

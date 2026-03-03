@@ -298,10 +298,10 @@ const TEXT_BLACK = '#000000';
 const styles = StyleSheet.create({
   page: {
     paddingTop: 20,
-    paddingBottom: 50,
+    paddingBottom: 35,
     fontFamily: 'Times-Roman',
-    fontSize: 11,
-    lineHeight: 1.3,
+    fontSize: 10.2,
+    lineHeight: 1.15,
     color: TEXT_BLACK,
     position: 'relative',
   },
@@ -534,9 +534,20 @@ const IndividualAgreementdetail = ({ investor, investments }) => {
               </View>
 
               <Text style={styles.text}>The INVESTOR agrees to invest in the venture and policy of the COMPANY for <Text style={styles.bold}>{inv.lockinYears || 3} Years</Text>.</Text>
-             <Text style={styles.text}>
+           {/* INVESTMENT SUMMARY SENTENCE */}
+<Text style={styles.text}>
   {amountSentence}: <Text style={styles.bold}>{formatCurrency(inv.amount)}</Text> received on <Text style={styles.bold}>{formatDate(inv.date)}</Text>
-  {inv.transactionId ? ` via Transaction No: ` : ''}
+  
+  {/* Add Investor ID if exists */}
+  {investor.investorId ? ' for Investor ID: ' : ''}
+  {investor.investorId ? <Text style={styles.bold}>{investor.investorId}</Text> : ''}
+
+  {/* Add Account Number if exists */}
+  {inv.accountNumber ? ' into Account No: ' : ''}
+  {inv.accountNumber ? <Text style={styles.bold}>{inv.accountNumber}</Text> : ''}
+
+  {/* Existing Transaction ID logic */}
+  {inv.transactionId ? ` and also Transaction No: ` : ''}
   {inv.transactionId ? <Text style={styles.bold}>{inv.transactionId}</Text> : ''}
   .
 </Text>
