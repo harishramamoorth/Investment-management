@@ -240,6 +240,7 @@ import Dashboard from './pages/dashboard/Dashboard';
 import Investor from './pages/investors/Investor';
 import InvestorDetail from './pages/investors/InvestorDetail';
 import FySummary from './pages/fySummary/FySummary';
+import FySummaryDetail from './pages/fySummary/FYSummaryDetail';
 import IndvidualSummary from './pages/individualSummary/IndvidualSummary';
 import Investment from './pages/investments/Investment';
 import UserList from './pages/userList/UserList';
@@ -267,6 +268,24 @@ function App() {
             {/* Admin Only Routes */}
             <Route path="/investors" element={<PrivateRoute roles={['Admin', 'admin']}><Investor /></PrivateRoute>} />
             <Route path="/investor/:id" element={<PrivateRoute roles={['Admin', 'admin']}><InvestorDetail /></PrivateRoute>} />
+            <Route
+              path="/summaries"
+              element={
+                <PrivateRoute>
+                  <FySummary />
+                </PrivateRoute>
+              }
+            />
+
+            {/* ✅ NEW: FY Summary Details Page */}
+            <Route
+              path="/summaries/:id"
+              element={
+                <PrivateRoute>
+                  <FySummaryDetail />
+                </PrivateRoute>
+              }
+            />
             <Route path="/individualSummaries" element={<PrivateRoute roles={['Admin', 'admin']}><IndvidualSummary /></PrivateRoute>} />
             <Route path="/userLists" element={<PrivateRoute roles={['Admin', 'admin']}><UserList /></PrivateRoute>} />
             
@@ -274,6 +293,7 @@ function App() {
             <Route path="/paid-history" element={<PrivateRoute><PaidInvestments /></PrivateRoute>} />
             
             {/* Maturity Manager (Secured for Admins) */}
+            
             <Route 
               path="/maturity-manager" 
               element={

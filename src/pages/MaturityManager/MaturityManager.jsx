@@ -229,8 +229,11 @@ const MaturityManager = () => {
 
     activeInvestments.forEach(item => {
         const id = item.investId;
+        
         const p = parseNumber(item.amount);
+
         const r = parseNumber(item.consolidatedProfit);
+
 
         if (!uniqueInvestments[id]) {
             uniqueInvestments[id] = { principal: 0, returns: 0 };
