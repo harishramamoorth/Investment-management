@@ -1445,27 +1445,23 @@ const determineStatus = (netInvestment, netReturns, totalPaid, maturityDateStr, 
     applyFilters({ ...filterValues, investor: filtersFromComp?.investor || [] });
   };
 
-  useEffect(() => {
+ useEffect(() => {
     const allData = individualSummaryContext || [];
     setAllFySummary(allData);
 
     const isRedirect = location.state?.openEditForId;
 
     if (isRedirect) {
+       // Only reset filters if we are coming from a specific link/redirect
        applyFilters({ startFy: "", endFy: "", investor: [], status: "" }, allData);
     } else {
-       const currentFYLabel = getCurrentFinancialYear();
-       const currentFyObject = (summaryContext || []).find((s) => s.year === currentFYLabel);
-
-       if (currentFyObject) {
-         applyFilters({ startFy: currentFYLabel, endFy: currentFYLabel, investor: [], status: "" }, allData);
-       } else {
-         applyFilters({ startFy: "", endFy: "", investor: [], status: "" }, allData);
-       }
+       // 🚀 KEY CHANGE: Re-apply the EXISTING filters instead of defaults
+       // This prevents the "jump" back to the current year after saving
+       applyFilters(filterValues, allData);
     }
     fetchOptions();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [individualSummaryContext, investorContext, summaryContext, location.state]);
+  }, [individualSummaryContext, location.state]);
 
   useEffect(() => {
     if (location.state?.openEditForId && allFySummary.length > 0) {
@@ -1543,40 +1539,62 @@ const determineStatus = (netInvestment, netReturns, totalPaid, maturityDateStr, 
     try {
       const investor = investorOptions.find((m) => m.value === summaryData?.investorId);
       const fYear = fOptions.find((f) => f.value === summaryData?.yearSummaryId);
+      
       const newSummary = {
         ...summaryData,
         investorId: { _id: summaryData?.investorId, name: investor?.label || "" },
         yearSummaryId: { _id: summaryData?.yearSummaryId, year: fYear?.label || "" },
       };
+
       const newAllData = [...allFySummary, newSummary];
       setAllFySummary(newAllData);
       setIndividualSummaryContext(newAllData);
-      applyFilters({ ...filterValues }, newAllData);
-    } catch (error) { console.error("Error adding summary:", error); }
-  };
 
-  const handleEditFySummary = async (updated) => {
+      setShowModal(false);
+      
+      // ✅ Show Notification
+      setInfoDialog({ 
+        open: true, 
+        type: "success", 
+        message: "New investment summary added successfully!" 
+      });
+
+    } catch (error) { 
+      console.error("Error adding summary:", error); 
+    }
+  };
+const handleEditFySummary = async (updated) => {
     const investor = investorOptions.find((m) => m.value === updated?.investorId);
     const fYear = fOptions.find((f) => f.value === updated?.yearSummaryId);
+    
     const updatedSummary = {
       ...updated,
       investorId: { _id: updated?.investorId, name: investor?.label || "" },
       yearSummaryId: { _id: updated?.yearSummaryId, year: fYear?.label || "" },
     };
+
+    // 1. Update the master data list
     const newAllData = allFySummary.map((s) => (s._id === updated._id ? updatedSummary : s));
     setAllFySummary(newAllData);
     setIndividualSummaryContext(newAllData);
+    
+    // 2. 🚀 CRITICAL: Re-apply current filters so the list doesn't "jump" or reset
+    applyFilters(filterValues, newAllData); 
+
+    // 3. Close modal and show notification only
     setEditFySummary(null);
     setShowModal(false);
-    applyFilters({ ...filterValues }, newAllData);
+    setInfoDialog({ 
+      open: true, 
+      type: "success", 
+      message: "Investment summary updated successfully!" 
+    });
   };
-
   const handleEdit = (summary) => {
     const originalRecord = allFySummary.find(item => item._id === summary._id);
     setEditFySummary(originalRecord || summary);
     setShowModal(true);
   };
-
   const handleDeleteClick = (id) => setConfirmDialog({ open: true, projectId: id });
 
   const handleDelete = async () => {
@@ -1824,9 +1842,14 @@ const determineStatus = (netInvestment, netReturns, totalPaid, maturityDateStr, 
                         </span>
                       </div>
                       <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-smooth">
-                        <Button variant="ghost" size="sm" onClick={() => handleEdit(summary)} title="Edit summary">
-                          <Edit className="w-4 h-4" />
-                        </Button>
+                      <Button 
+  variant="ghost" 
+  size="sm" 
+  onClick={() => handleEdit(summary)} // ❌ This is where it's failing
+  title="Edit summary"
+>
+  <Edit className="w-4 h-4" />
+</Button>
                         <Button variant="ghost" size="sm" onClick={() => handleDeleteClick(summary._id)} className="text-destructive hover:text-destructive">
                           <Trash2 className="w-4 h-4" />
                         </Button>

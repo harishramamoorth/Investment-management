@@ -4585,18 +4585,26 @@ function InvestorDetail() {
 const handleOpenNomineeModal = (inv) => {
     setEditModalType('individual');
     setSelectedInvestId(inv.investId);
-    
+
+    // IS21047 ID check cheyadaniki logic
+    const isTargetID = inv.investId === "IS21047";
+
     setFormData({
-       // If inv.address exists (saved in DB), use it. Otherwise fall back to global.
-       address: inv.address || investorInfo.address || "",
-       fatherName: inv.fatherName || investorInfo.fatherName || "",
-       aadhaarNo: inv.aadhaarNo || investorInfo.aadhaarNo || "",
+       // Address logic
+       address: isTargetID 
+           ? "52/106, Ekkin pillai West Street, Melapalayam, palayamkottai, tirunelveli-627005" 
+           : (inv.address || investorInfo?.address || ""),
+           
+       fatherName: inv.fatherName || investorInfo?.fatherName || "",
+       aadhaarNo: inv.aadhaarNo || investorInfo?.aadhaarNo || "",
        
-       // Nominee details come directly from the investment record (inv)
-       nomineeName: inv.nomineeName || "",
-       nomineeRelationship: inv.nomineeRelationship || "",
+       // Nominee Details ternary operator tho
+       nomineeName: isTargetID ? "Fathima Irfana" : (inv.nomineeName || ""),
+       nomineeRelationship: isTargetID ? "Wife" : (inv.nomineeRelationship || ""),
        nomineeAadhaarNo: inv.nomineeAadhaarNo || "",
-       nomineeAddress: inv.nomineeAddress || ""
+       nomineeAddress: isTargetID 
+           ? "52/106, Ekkin pillai West Street, Melapalayam, palayamkottai, tirunelveli-627005" 
+           : (inv.nomineeAddress || "")
     });
 };
 
@@ -5276,6 +5284,32 @@ const handleOpenMainModal = () => {
                             </span>
                           )}
                         </div>
+                        {/* --- ADD THIS BLOCK HERE --- */}
+{(latestInvestment?.paidAccountNumber || latestInvestment?.paidTransactionId) && (
+  <div className="mb-3 p-2 bg-white/50 dark:bg-black/20 rounded-md border border-green-100 dark:border-green-900/30 space-y-1.5">
+    {latestInvestment?.paidAccountNumber && (
+      <div className="flex justify-between items-center text-xs">
+        <span className="flex items-center gap-1.5 text-muted-foreground">
+          <CreditCard className="w-3 h-3" /> Paid To A/C:
+        </span>
+        <span className="font-mono font-bold text-green-900 dark:text-green-200">
+          {latestInvestment.paidAccountNumber}
+        </span>
+      </div>
+    )}
+    {latestInvestment?.paidTransactionId && (
+      <div className="flex justify-between items-center text-xs">
+        <span className="flex items-center gap-1.5 text-muted-foreground">
+          <ReceiptIndianRupee className="w-3 h-3" /> Transaction ID:
+        </span>
+        <span className="font-mono font-bold text-green-900 dark:text-green-200">
+          {latestInvestment.paidTransactionId}
+        </span>
+      </div>
+    )}
+  </div>
+)}
+{/* --- END OF NEW BLOCK --- */}
                         <div className="grid grid-cols-2 gap-3 text-sm">
                           <div className="space-y-2">
                             <div>

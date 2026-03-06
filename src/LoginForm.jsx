@@ -804,18 +804,18 @@ export default function LoginForm() {
     setForm({ ...form, [e.target.name]: e.target.value });
   };
 
-
-  const handleSubmit = async (e) => {
+const handleSubmit = async (e) => {
     e.preventDefault();
     setLoading(true);
     setError("");
 
-
     try {
       const res = await API.post("/auth/login", form);
 
-
       if (res.data.success) {
+        // ✅ 1. CLEAR demo flag on a normal login
+        sessionStorage.removeItem("isDemoMode"); 
+        
         login(res.data.user);
         navigate("/");
       } else {
@@ -827,8 +827,37 @@ export default function LoginForm() {
       setLoading(false);
     }
   };
+/// --- REAL DEMO LOGIN (Auto-fill and Submit) ---
+  const handleDemoLogin = async (e) => {
+    e.preventDefault();
+    
+    const demoCredentials = {
+      username: "mrg@investor.com",
+      password: "mrg@67"
+    };
 
+    setForm(demoCredentials);
+    setLoading(true);
+    setError("");
 
+    try {
+      const res = await API.post("/auth/login", demoCredentials);
+
+      if (res.data.success) {
+        // ✅ 2. SET demo flag only when the button is clicked
+        sessionStorage.setItem("isDemoMode", "true"); 
+        
+        login(res.data.user);
+        navigate("/investments"); 
+      } else {
+        setError(res.data.message || "Demo login failed");
+      }
+    } catch (err) {
+      setError(err.response?.data?.message || "Demo login failed");
+    } finally {
+      setLoading(false);
+    }
+  };
   return (
     <div className="min-h-screen w-full grid grid-cols-1 lg:grid-cols-2 overflow-hidden bg-[#00392e]">
       {/* LEFT SIDE - COMPANY INFO */}
@@ -928,6 +957,18 @@ export default function LoginForm() {
                 className="w-full py-3 rounded-xl text-lg font-semibold bg-white text-emerald-700 hover:bg-emerald-100 transition-all shadow-md active:scale-[0.98]"
               >
                 {loading ? "Logging in..." : "Login"}
+              </button>
+              {/* 👇 ADD THIS DEMO DIVIDER & BUTTON 👇 */}
+              <div className="flex items-center my-4 before:flex-1 before:border-t before:border-white/30 after:flex-1 after:border-t after:border-white/30">
+                <p className="text-center text-sm font-medium text-white/70 mx-4">OR</p>
+              </div>
+
+              <button
+                type="button"
+                onClick={handleDemoLogin}
+                className="w-full py-3 rounded-xl text-lg font-semibold border-2 border-emerald-400 text-emerald-400 hover:bg-emerald-400 hover:text-[#00392e] transition-all shadow-md active:scale-[0.98]"
+              >
+                View Demo Account
               </button>
             </form>
           </div>

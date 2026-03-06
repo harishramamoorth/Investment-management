@@ -35,9 +35,7 @@ export function StatsCard({
           {value}
         </div>
         {description && (
-          <p className="text-xs text-muted-foreground">
-            {description}
-          </p>
+        <div className="text-xs text-muted-foreground">{description}</div>
         )}
         {trend && (
           <div className={cn(

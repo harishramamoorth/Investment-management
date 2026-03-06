@@ -149,14 +149,16 @@ export function AppSidebar() {
         { title: "Admin Users", url: "/userLists", icon: UserCheck },
         { title: "About", url: "/about", icon: UserCheck },
       ];
-  } else {
+  }
+  
+  // FOR REGULAR USERS: Show everything
+  else {
      mainItems = [
        { title: "Dashboard", url: "/", icon: Home },
        { title: "Investments", url: "/investments", icon: UserCheck },
-      
        { title: "Summary", url: "/summaries", icon: Calendar },
        { title: "About", url: "/about", icon: UserCheck },
-     ]; 
+     ];
   }
 
   return (

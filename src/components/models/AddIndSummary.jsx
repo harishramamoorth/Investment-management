@@ -277,6 +277,8 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, prefillIndSummary, onE
     paidInvestmentDate: null, 
     paidReturnsAmount: "",
     paidReturnsDate: null,
+    paidAccountNumber: "", // New
+    paidTransactionId: "",
     deductFromTotal: true,
     showOnDashboard: true,
   };
@@ -322,6 +324,8 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, prefillIndSummary, onE
         maturityDate: editIndSummary.maturityDate ? new Date(editIndSummary.maturityDate) : null,
         paidInvestmentDate: editIndSummary.paidInvestmentDate ? new Date(editIndSummary.paidInvestmentDate) : null,
         paidReturnsDate: editIndSummary.paidReturnsDate ? new Date(editIndSummary.paidReturnsDate) : null,
+      paidTransactionId: editIndSummary.paidTransactionId || "",
+      paidAccountNumber: editIndSummary.paidAccountNumber || "",
       });
     } else if (prefillIndSummary) {
       // 🚀 2. RE-INVEST PREFILL
@@ -436,7 +440,7 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, prefillIndSummary, onE
             <FormInput label="Invested Amount" type="number" value={formData.amount} onChange={(v) => setFormData({ ...formData, amount: v })} icon={<IndianRupee size={16} />} required />
            
 <FormInput 
-  label="Transaction ID / Ref Number" 
+  label="Investment Transaction ID / Ref Number" 
   value={formData.transactionId} 
   onChange={(v) => setFormData({ ...formData, transactionId: v })} 
   icon={<TagIcon size={16} />} 
@@ -444,7 +448,7 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, prefillIndSummary, onE
 />
 
 <FormInput 
-  label="Account Number" 
+  label="Investment Paid Account Number" 
   type="text"
   value={formData.accountNumber} 
   onChange={(v) => setFormData({ ...formData, accountNumber: v })} 
@@ -531,6 +535,22 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, prefillIndSummary, onE
                   value={formData.deductFromTotal} 
                   onChange={(v) => setFormData({ ...formData, deductFromTotal: v })} 
                 />
+                <FormInput 
+  label="Paid Transaction ID / Ref Number" 
+  value={formData.paidTransactionId} 
+  onChange={(v) => setFormData({ ...formData, paidTransactionId: v })} 
+  icon={<TagIcon size={16} />} 
+  placeholder="e.g. UTR12345678"
+/>
+
+<FormInput 
+  label="Paid Account Number" 
+  type="text"
+  value={formData.paidAccountNumber} 
+  onChange={(v) => setFormData({ ...formData, paidAccountNumber: v })} 
+  icon={<CreditCard size={16} />} 
+  placeholder="e.g. 1234567890"
+/>
                 <div style={{ gridColumn: '1 / -1' }}></div> {/* spacer */}
                 <FormInput label="Paid Investment Amount" type="number" value={formData.paidInvestmentAmount} onChange={(v) => setFormData({ ...formData, paidInvestmentAmount: v })} icon={<CreditCard size={16} />} />
                 <DateSelect label="Paid Investment Date" value={formData.paidInvestmentDate} onChange={(v) => setFormData({ ...formData, paidInvestmentDate: v })} />

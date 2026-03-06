@@ -543,11 +543,11 @@ const IndividualAgreementdetail = ({ investor, investments }) => {
   {investor.investorId ? <Text style={styles.bold}>{investor.investorId}</Text> : ''}
 
   {/* Add Account Number if exists */}
-  {inv.accountNumber ? ' into Account No: ' : ''}
-  {inv.accountNumber ? <Text style={styles.bold}>{inv.accountNumber}</Text> : ''}
+  {/* {inv.accountNumber ? ' into Account No: ' : ''}
+  {inv.accountNumber ? <Text style={styles.bold}>{inv.accountNumber}</Text> : ''} */}
 
   {/* Existing Transaction ID logic */}
-  {inv.transactionId ? ` and also Transaction No: ` : ''}
+  {inv.transactionId ? ` and  Transaction No: ` : ''}
   {inv.transactionId ? <Text style={styles.bold}>{inv.transactionId}</Text> : ''}
   .
 </Text>

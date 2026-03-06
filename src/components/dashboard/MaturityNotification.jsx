@@ -616,8 +616,8 @@ const MaturityNotification = ({ investments = [] }) => {
   const [payData, setPayData] = useState({ 
       amount: '', 
       date: new Date().toISOString().split('T')[0], 
-      transactionId: '', 
-      accountNumber: '',
+     paidTransactionId: '', // Changed from transactionId
+    paidAccountNumber: '',
       notes: '' ,
       status: false,          // ADDED
       deductFromTotal: true
@@ -741,8 +741,8 @@ await API.put(`/individualSummary/${record._id}`, {
     paidInvestmentDate: payData.date,
     status: isFullyPaid,               // Ties directly to your dropdown / math
     paymentStatus: payData.notes,
-    transactionId: payData.transactionId,
-    accountNumber: payData.accountNumber,
+   paidTransactionId: payData.paidTransactionId, 
+    paidAccountNumber: payData.paidAccountNumber,
     deductFromTotal: payData.deductFromTotal // Ties directly to your dropdown
 });
             remainingPayment -= paymentForThisRecord;
@@ -1209,29 +1209,29 @@ await API.put(`/individualSummary/${record._id}`, {
 
     <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
         <div className="space-y-2">
-            <label className="text-xs font-bold text-gray-500 uppercase tracking-wide ml-1">Transaction ID</label>
+            <label className="text-xs font-bold text-gray-500 uppercase tracking-wide ml-1">Paid Transaction ID</label>
             <input 
                 type="text" 
                 minLength="12" 
                 maxLength="22" 
                 title="If provided, Transaction ID must be between 12 and 22 characters"
                 placeholder="e.g. UTR123456789" 
-                value={payData.transactionId} 
-                onChange={(e) => setPayData({...payData, transactionId: e.target.value})} 
+                value={payData.paidTransactionId} 
+                onChange={(e) => setPayData({...payData, paidTransactionId: e.target.value})} 
                 disabled={isSubmitting} 
                 className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 font-bold text-gray-900 focus:ring-2 focus:ring-emerald-500/20 outline-none text-base disabled:opacity-50 transition-all hover:border-gray-300" 
             />
         </div>
         <div className="space-y-2">
-            <label className="text-xs font-bold text-gray-500 uppercase tracking-wide ml-1">Account Number</label>
+            <label className="text-xs font-bold text-gray-500 uppercase tracking-wide ml-1">Paid Account Number</label>
             <input 
                 type="text" 
-                minLength="9"  
+                minLength="4"  
                 maxLength="18" 
                 title="If provided, Account Number must be between 9 and 18 digits"
                 placeholder="e.g. 1234567890" 
-                value={payData.accountNumber} 
-                onChange={(e) => setPayData({...payData, accountNumber: e.target.value})} 
+                value={payData.paidAccountNumber} 
+                onChange={(e) => setPayData({...payData, paidAccountNumber: e.target.value})} 
                 disabled={isSubmitting} 
                 className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 font-bold text-gray-900 focus:ring-2 focus:ring-emerald-500/20 outline-none text-base disabled:opacity-50 transition-all hover:border-gray-300" 
             />
