@@ -655,11 +655,30 @@ const MaturityNotification = ({ investments = [] }) => {
       return [...new Set(names)].sort();
   }, [processedData, activeTab, searchTerm, selectedYear, selectedMonth]);
 
+// --- SMART YEAR & MONTH CALCULATOR ---
   const availableYears = useMemo(() => {
-      const filtered = processedData.filter(item => activeTab === 'all' || item.category === activeTab);
-      const years = filtered.map(item => item.mDate.getFullYear());
-      return [...new Set(years)].sort((a, b) => a - b);
-  }, [processedData, activeTab]);
+      const years = new Set();
+      // Look strictly at the processed, unpaid data
+      processedData.forEach(item => {
+          if (item.mDate && !isNaN(item.mDate.getTime())) {
+              years.add(item.mDate.getFullYear());
+          }
+      });
+      return Array.from(years).sort((a,b) => a - b); // Ascending (e.g. 2024, 2025, 2026)
+  }, [processedData]);
+
+  const availableMonths = useMemo(() => {
+      const months = new Set();
+      processedData.forEach(item => {
+          if (item.mDate && !isNaN(item.mDate.getTime())) {
+              // Smart Filter: If a year is selected, ONLY show months that have dues in that specific year!
+              if (selectedYear && item.mDate.getFullYear().toString() !== selectedYear.toString()) return;
+              months.add(item.mDate.getMonth());
+          }
+      });
+      // Sorts months chronologically (0 to 11 / Jan to Dec)
+      return Array.from(months).sort((a, b) => a - b); 
+  }, [processedData, selectedYear]);
 
   const handleViewDetails = (item) => navigate(`/investor/${item.investorId?._id || item.investorId}`);
   const handleReinvest = (item) => navigate('/individualSummaries', { state: { reinvestData: item } });
@@ -1010,14 +1029,16 @@ await API.put(`/individualSummary/${record._id}`, {
                         {availableYears.map(y => <option key={y} value={y}>{y}</option>)}
                     </select>
                     <div className="w-px h-5 bg-gray-200 mx-1"></div>
-                    <select 
+                  <select 
                         value={selectedMonth} 
                         onChange={e => setSelectedMonth(e.target.value)} 
                         className="flex-1 md:flex-none text-xs md:text-sm text-gray-700 bg-transparent outline-none px-3 py-2 cursor-pointer hover:text-indigo-600 font-medium"
                     >
                         <option value="">Month</option>
-                        {MONTH_NAMES.map((name, index) => (
-                            <option key={index} value={index}>{name}</option>
+                        {availableMonths.map(monthIndex => (
+                            <option key={monthIndex} value={monthIndex}>
+                                {MONTH_NAMES[monthIndex]}
+                            </option>
                         ))}
                     </select>
                 </div>

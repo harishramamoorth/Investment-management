@@ -569,32 +569,54 @@ const allRecords = individualSummaryContext.filter((i) => {
   //   });
   // };
   // Open modal for specific Investment ID (Nominee details)
-  const handleOpenNomineeModal = (inv) => {
+ // 2. Helper to Open Nominee Form (Clicking Pencil on Card)
+const handleOpenNomineeModal = async (inv) => {
     setEditModalType('individual');
     setSelectedInvestId(inv.investId);
 
-    // IS21047 ID check cheyadaniki logic
-    const isTargetID = inv.investId === "IS21047";
-
-    setFormData({
-       // Address logic
-       address: isTargetID 
-           ? "52/106, Ekkin pillai West Street, Melapalayam, palayamkottai, tirunelveli-627005" 
-           : (inv.address || investorInfo?.address || ""),
-           
+    // 1. Set initial data from the existing object so the form opens instantly
+    const initialData = {
+       address: inv.address || investorInfo?.address || "",
        fatherName: inv.fatherName || investorInfo?.fatherName || "",
        aadhaarNo: inv.aadhaarNo || investorInfo?.aadhaarNo || "",
-       
-       // Nominee Details ternary operator tho
-       nomineeName: isTargetID ? "Fathima Irfana" : (inv.nomineeName || ""),
-       nomineeRelationship: isTargetID ? "wife" : (inv.nomineeRelationship || ""),
+       nomineeName: inv.nomineeName || "",
+       nomineeRelationship: inv.nomineeRelationship || "",
        nomineeAadhaarNo: inv.nomineeAadhaarNo || "",
-       nomineeAddress: isTargetID 
-           ? "52/106, Ekkin pillai West Street, Melapalayam, palayamkottai, tirunelveli-627005" 
-           : (inv.nomineeAddress || "")
-    });
-};
+       nomineeAddress: inv.nomineeAddress || ""
+    };
+    
+    setFormData(initialData);
 
+    // 2. Fetch the fresh, real data from your backend database
+    try {
+        const response = await API.get(`/agreement/nominee/${inv.investId}`);
+        
+        if (response.data) {
+            const dbData = response.data;
+            
+            // Overwrite the form with the actual saved database data
+            setFormData(prevData => ({
+                ...prevData,
+                address: dbData.address || prevData.address,
+                fatherName: dbData.fatherName || prevData.fatherName,
+                aadhaarNo: dbData.aadhaarNo || prevData.aadhaarNo,
+                nomineeName: dbData.nomineeName || prevData.nomineeName,
+                nomineeRelationship: dbData.nomineeRelationship || prevData.nomineeRelationship,
+                nomineeAadhaarNo: dbData.nomineeAadhaarNo || prevData.nomineeAadhaarNo,
+                nomineeAddress: dbData.nomineeAddress || prevData.nomineeAddress,
+            }));
+
+            // Silently update the local state so the PDF downloader has the latest data
+            setFullList(currentList => 
+                currentList.map(item => 
+                    item.investId === inv.investId ? { ...item, ...dbData } : item
+                )
+            );
+        }
+    } catch (error) {
+        console.error("Could not fetch saved nominee data", error);
+    }
+};
   // Open modal for Global details (Header button)
   const handleOpenMainModal = () => {
       setEditModalType('main');

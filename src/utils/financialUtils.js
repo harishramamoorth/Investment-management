@@ -171,6 +171,7 @@ export const processInvestmentData = (investments, sessionPaidIds = new Set()) =
 };
 
 // --- USED STRICTLY FOR THE PAID INVESTMENTS PAGE ---
+// --- USED STRICTLY FOR THE PAID INVESTMENTS PAGE ---
 export const processPaidHistory = (investments) => {
     const investorGroups = {};
     const today = new Date();
@@ -234,7 +235,6 @@ export const processPaidHistory = (investments) => {
 
                 idTotalProfit += (parseNumber(inv.consolidatedProfit) || parseNumber(inv.returnsOnInvestment) || parseNumber(inv.totalReturns));
 
-                // 🚀 FIX: Bulletproof boolean parsing applied here
                 const isPaid = checkBoolean(inv.status);
                 const shouldDeduct = inv.deductFromTotal === undefined || inv.deductFromTotal === null ? true : checkBoolean(inv.deductFromTotal);
                 const showReturnsOnDashboard = inv.showOnDashboard === undefined || inv.showOnDashboard === null ? true : checkBoolean(inv.showOnDashboard);
@@ -246,7 +246,6 @@ export const processPaidHistory = (investments) => {
                         const pRet = parseNumber(inv.paidReturnsAmount);
                         idPaidRetActual += pRet;
                         
-                        // 🚀 FIX: Will strictly hide returns from the UI total if marked false
                         if (showReturnsOnDashboard) {
                             idPaidRetVisible += pRet;
                         }
@@ -273,23 +272,28 @@ export const processPaidHistory = (investments) => {
 
             const isMatured = latestMaturityDate ? new Date(latestMaturityDate) < today : false;
 
-            // 🚀 FIX: If showOnDashboard is false, and there's no visible money paid, it completely hides the ID card
+            // FIX IS HERE: Defining visibleAmount right before using it
             const visibleAmount = idPaidInv + idPaidRetVisible;
+            
             if (visibleAmount > 0) {
+                // Find the latest investment record in this group to grab the transaction details
+                const latestInv = invList[invList.length - 1]; 
+
                 paidIds.push({
                     displayId: investId,
                     isMatured: isMatured,
-                    latestPaidDate: idLatestPaidDate
+                    latestPaidDate: idLatestPaidDate,
+                    paidTransactionId: latestInv.paidTransactionId || "",
+                    paidAccountNumber: latestInv.paidAccountNumber || ""
                 });
             } else {
                 unpaidCount += 1;
             }
         });
 
-        // Only output groups that have visibly paid IDs
         if (paidIds.length > 0) {
             const netInvDue = Math.max(0, tInv - tPInv);
-            const netRetDue = Math.max(0, tRet - tPRetActual); // Math is always tracked, even if hidden from UI
+            const netRetDue = Math.max(0, tRet - tPRetActual); 
             const overallBalanceDue = netInvDue + netRetDue;
             
             finalData.push({
@@ -297,7 +301,7 @@ export const processPaidHistory = (investments) => {
                 investorId: group.investorId,
                 totalPrincipal: tInv,
                 totalReturns: tRet,
-                totalPaidAmount: tPInv + tPRetVisible, // Will now correctly hide the returns amount
+                totalPaidAmount: tPInv + tPRetVisible, 
                 overallBalanceDue: overallBalanceDue, 
                 paidIds: paidIds,
                 unpaidCount: unpaidCount,
