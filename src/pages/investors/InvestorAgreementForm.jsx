@@ -219,7 +219,7 @@ const InvestorAgreementForm = ({ isOpen, onClose, formData, handleInputChange, o
 
   return (
     <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
-      <div className="bg-white dark:bg-gray-950 rounded-2xl shadow-2xl w-full max-w-2xl border border-gray-200 dark:border-gray-800 overflow-hidden animate-in fade-in zoom-in duration-200">
+      <div className="bg-white dark:bg-gray-950 rounded-2xl shadow-2xl w-full max-w-2xl border border-[#E53935] dark:border-[#E53935] overflow-hidden animate-in fade-in zoom-in duration-200">
         
         {/* Header */}
         <div className="bg-primary/5 px-6 py-4 border-b flex justify-between items-center">

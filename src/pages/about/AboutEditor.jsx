@@ -53,30 +53,33 @@ const AboutEditor = ({ initialData, onSave, onCancel }) => {
       <div className="space-y-6">
         {/* Overview Section */}
         <div>
-          <label className="block text-sm font-bold text-gray-700 mb-2">Company Overview Title</label>
+          <label className="block text-sm font-bold text-black mb-2">Company Overview Title</label>
           <input
             type="text"
-            className="w-full p-2 border rounded focus:ring-2 focus:ring-green-500 outline-none"
-            // FIX: Add || "" here
+            className="w-full p-2 border rounded focus:outline-none"
+            style={{ borderColor: '#E53935', boxShadow: 'inset 0 0 0 1px #E53935' }}
+            onFocus={(e) => e.currentTarget.style.boxShadow = 'inset 0 0 0 2px #E53935, 0 0 0 3px rgba(229, 57, 53, 0.1)'}
+            onBlur={(e) => e.currentTarget.style.boxShadow = 'inset 0 0 0 1px #E53935'}
             value={formData.overviewTitle || ""} 
             onChange={(e) => handleChange("overviewTitle", e.target.value)}
           />
         </div>
 
         <div>
-          <label className="block text-sm font-bold text-gray-700 mb-2">Overview Points</label>
+          <label className="block text-sm font-bold text-black mb-2">Overview Points</label>
           {(formData.overviewPoints || []).map((point, index) => (
             <div key={index} className="flex gap-2 mb-2">
               <textarea
-                className="w-full p-2 border rounded focus:ring-2 focus:ring-green-500 outline-none"
+                className="w-full p-2 border rounded outline-none"
+                style={{ borderColor: '#E53935' }}
                 rows={2}
-                // FIX: Add || "" here
                 value={point || ""} 
                 onChange={(e) => handlePointChange(index, e.target.value)}
               />
               <button 
                 onClick={() => removePoint(index)}
-                className="p-2 text-red-500 hover:bg-red-50 rounded"
+                className="p-2 text-white rounded transition-colors"
+                style={{ backgroundColor: '#E53935' }}
               >
                 <Trash2 size={18} />
               </button>
@@ -84,7 +87,8 @@ const AboutEditor = ({ initialData, onSave, onCancel }) => {
           ))}
           <button 
             onClick={addPoint}
-            className="flex items-center gap-1 text-sm text-green-600 font-medium hover:underline mt-1"
+            className="flex items-center gap-1 text-sm font-medium hover:underline mt-1"
+            style={{ color: '#E53935' }}
           >
             <Plus size={16} /> Add New Point
           </button>
@@ -93,21 +97,21 @@ const AboutEditor = ({ initialData, onSave, onCancel }) => {
         {/* Strategy Section */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
             <div>
-                <label className="block text-sm font-bold text-gray-700 mb-2">Strategy Section Title</label>
+                <label className="block text-sm font-bold text-black mb-2">Strategy Section Title</label>
                 <input
                     type="text"
-                    className="w-full p-2 border rounded focus:ring-2 focus:ring-green-500 outline-none"
-                    // FIX: Add || "" here
+                    className="w-full p-2 border rounded outline-none"
+                    style={{ borderColor: '#E53935' }}
                     value={formData.strategyTitle || ""}
                     onChange={(e) => handleChange("strategyTitle", e.target.value)}
                 />
             </div>
             <div>
-                <label className="block text-sm font-bold text-gray-700 mb-2">Strategy Subtitle</label>
+                <label className="block text-sm font-bold text-black mb-2">Strategy Subtitle</label>
                 <input
                     type="text"
-                    className="w-full p-2 border rounded focus:ring-2 focus:ring-green-500 outline-none"
-                    // FIX: Add || "" here
+                    className="w-full p-2 border rounded outline-none"
+                    style={{ borderColor: '#E53935' }}
                     value={formData.strategySubtitle || ""}
                     onChange={(e) => handleChange("strategySubtitle", e.target.value)}
                 />
@@ -115,22 +119,22 @@ const AboutEditor = ({ initialData, onSave, onCancel }) => {
         </div>
 
         <div>
-          <label className="block text-sm font-bold text-gray-700 mb-2">Strategy Content (Paragraphs)</label>
+          <label className="block text-sm font-bold text-black mb-2">Strategy Content (Paragraphs)</label>
           <p className="text-xs text-gray-500 mb-2">Note: Double line breaks will appear as separate paragraphs.</p>
           <textarea
-            className="w-full p-2 border rounded focus:ring-2 focus:ring-green-500 outline-none h-64"
-            // FIX: Add || "" here
+            className="w-full p-2 border rounded outline-none h-64"
+            style={{ borderColor: '#E53935' }}
             value={formData.strategyContent || ""}
             onChange={(e) => handleChange("strategyContent", e.target.value)}
           />
         </div>
 
         <div>
-          <label className="block text-sm font-bold text-gray-700 mb-2">Closing Statement</label>
+          <label className="block text-sm font-bold text-black mb-2">Closing Statement</label>
           <input
             type="text"
-            className="w-full p-2 border rounded focus:ring-2 focus:ring-green-500 outline-none"
-            // FIX: Add || "" here
+            className="w-full p-2 border rounded outline-none"
+            style={{ borderColor: '#E53935' }}
             value={formData.closingStatement || ""}
             onChange={(e) => handleChange("closingStatement", e.target.value)}
           />
@@ -146,7 +150,10 @@ const AboutEditor = ({ initialData, onSave, onCancel }) => {
         </button>
         <button 
           onClick={() => onSave(formData)} 
-          className="px-6 py-2 bg-green-600 text-white rounded-lg hover:bg-green-700 flex items-center gap-2"
+          className="px-6 py-2 text-white rounded-lg flex items-center gap-2"
+          style={{ backgroundColor: '#E53935' }}
+          onMouseOver={(e) => e.currentTarget.style.backgroundColor = '#d32f2f'}
+          onMouseOut={(e) => e.currentTarget.style.backgroundColor = '#E53935'}
         >
           <Save size={18} /> Save Changes
         </button>

@@ -111,10 +111,10 @@ const Dashboard = () => {
   data={summary}
   xAxisKey="year"
   barKeys={[
-    { key: "totalInvestment", color: "#3b82f6", name: "Investment" },
-    { key: "totalIncome", color: "#10b981", name: "Income" },
-    { key: "totalExpense", color: "#b91010ff", name: "Expense" },
-    { key: "netProfitAfterTax", color: "#f5e612ff", name: "Profit" },
+    { key: "totalInvestment", color: "#000000", name: "Investment" },
+    { key: "totalIncome", color: "#E53935", name: "Income" },
+    { key: "totalExpense", color: "#000000", name: "Expense" },
+    { key: "netProfitAfterTax", color: "#E53935", name: "Profit" },
   ]}
 
 />
@@ -124,10 +124,10 @@ const Dashboard = () => {
           data={summary}
           xAxisKey="year"
           lineKeys={[
-            { key: "totalInvestment", color: "#3b82f6", name: "Investment" },
-            { key: "totalIncome", color: "#10b981", name: "Income" },
-            { key: "totalExpense", color: "#b91010ff", name: "Expense" },
-            { key: "netProfitAfterTax", color: "#f5e612ff", name: "Profit" },
+            { key: "totalInvestment", color: "#000000", name: "Investment" },
+            { key: "totalIncome", color: "#E53935", name: "Income" },
+            { key: "totalExpense", color: "#000000", name: "Expense" },
+            { key: "netProfitAfterTax", color: "#E53935", name: "Profit" },
           ]}
  
         />

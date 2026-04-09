@@ -9,7 +9,7 @@
     display: flex;
     align-items: center;
     gap: 8px;
-    background: linear-gradient(135deg, #063d22, #0c6830);
+    background: linear-gradient(135deg, #E53935, #C91513);
     border: none;
     color: #fff;
     padding: 10px 16px;
@@ -17,11 +17,11 @@
     cursor: pointer;
     font-weight: 500;
     transition: all 0.3s ease;
-    box-shadow: 0 4px 12px rgba(0, 123, 255, 0.3);
+    box-shadow: 0 4px 12px rgba(229, 57, 53, 0.3);
 
     &:hover {
       transform: translateY(-2px);
-      box-shadow: 0 6px 18px rgba(0, 123, 255, 0.4);
+      box-shadow: 0 6px 18px rgba(229, 57, 53, 0.45);
     }
 
     svg {
@@ -37,12 +37,12 @@
     position: absolute;
     top: 115%;
     right: 0;
-    background: rgb(0, 187, 255);
+    background: #E53935;
     backdrop-filter: blur(14px);
     border: 1px solid rgba(255, 255, 255, 0.15);
     border-radius: 14px;
     overflow: hidden;
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.15);
+    box-shadow: 0 8px 24px rgba(229, 57, 53, 0.25);
     display: flex;
     flex-direction: column;
     animation: fadeIn 0.2s ease-in-out;

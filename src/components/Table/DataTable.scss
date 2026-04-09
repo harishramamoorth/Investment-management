@@ -24,7 +24,7 @@
 
 .draggable-column:hover {
   background: #f0f4ff;
-  border-color: #c3d0ff;
+  border-color: #E53935;
 }
 
 .draggable-column.dragging {
@@ -113,7 +113,7 @@
   height: calc(100% - 100px); /* leaves room for header/footer if any */
   background: #f9fafb;
   box-shadow: -2px 0 8px rgba(0, 0, 0, 0.15);
-  border-left: 1px solid #ddd;
+  border-left: 1px solid #E53935;
   padding: 16px;
   transition: right 0.3s ease;
   z-index: 1001; /* ensure it’s above the table */
@@ -224,7 +224,7 @@
       position: sticky;
       top: 0;
       z-index: 10;
-      border-bottom: 2px solid #e2e8f0;
+      border-bottom: 2px solid #E53935;
       
       &:hover {
         background-color: #e2e8f0;
@@ -232,7 +232,7 @@
     }
 
     tbody tr {
-      border-bottom: 1px solid #e2e8f0;
+      border-bottom: 1px solid #E53935;
 
       &:hover {
         background-color: #f8fafc;

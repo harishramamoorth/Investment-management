@@ -52,7 +52,7 @@ const BarChartOverview = ({
 }) => {
   return (
     <div className="w-full bg-white p-4 rounded-xl shadow">
-      {title && <h2 className="text-xl font-semibold mb-4">{title}</h2>}
+      {title && <h2 className="text-xl font-semibold mb-4 text-[#E53935]">{title}</h2>}
 
       <ResponsiveContainer width="100%" height={320}>
         <BarChart data={data} barSize={barSize}>

@@ -363,18 +363,24 @@ const AdminAbout = () => {
             <div className="flex gap-3">
                <button
                  onClick={() => setIsEditing(!isEditing)}
-                 className={`flex items-center gap-2 px-5 py-2.5 rounded-lg font-medium transition-all ${
+                 className={`flex items-center gap-2 px-5 py-2.5 rounded-lg font-medium transition-all text-white ${
                     isEditing 
-                    ? "bg-blue-600 text-white hover:bg-blue-700 shadow-md" 
-                    : "bg-green-600 text-white hover:bg-green-700 shadow-md"
+                    ? "hover:shadow-md" 
+                    : "hover:shadow-md"
                  }`}
+                 style={{
+                    backgroundColor: isEditing ? '#1f2937' : '#E53935'
+                 }}
                >
                  {isEditing ? <><Eye size={18} /> Preview</> : <><Edit size={18} /> Edit</>}
                </button>
 
                <button
                   onClick={handleReset}
-                  className="flex items-center gap-2 bg-red-50 text-red-600 px-4 py-2.5 rounded-lg hover:bg-red-100 border border-red-200 transition-colors"
+                  className="flex items-center gap-2 text-white px-4 py-2.5 rounded-lg transition-colors"
+                  style={{ backgroundColor: '#000000' }}
+                  onMouseOver={(e) => e.currentTarget.style.backgroundColor = '#333333'}
+                  onMouseOut={(e) => e.currentTarget.style.backgroundColor = '#000000'}
                >
                   <RefreshCw size={18} /> Reset Defaults
                </button>
@@ -396,7 +402,7 @@ const AdminAbout = () => {
                 </div>
             ) : (
                 <div className="relative">
-                     <div className="bg-blue-50 text-blue-800 text-center py-2 text-sm font-bold border-b border-blue-200">
+                     <div className="text-white text-center py-2 text-sm font-bold border-b transition-colors" style={{ backgroundColor: '#E53935' }}>
                         You are viewing a preview. Click "Edit" above to make changes.
                     </div>
                     <AboutView data={aboutData} />

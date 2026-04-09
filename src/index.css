@@ -16,16 +16,16 @@
     --popover: 0 0% 100%;
     --popover-foreground: 217 19% 13%;
 
-    /* Primary: Dark Green */
-    --primary: 145 65% 32%;          /* Dark Green */
+    /* Primary: Dark Red */
+    --primary: 1 77% 32%;          /* Dark Red */
     --primary-foreground: 0 0% 100%;
-    --primary-light: 145 60% 75%;    /* Light green tint */
-    --primary-dark: 145 70% 22%;     /* Deeper green */
+    --primary-light: 1 77% 75%;    /* Light red tint */
+    --primary-dark: 1 77% 22%;     /* Deeper red */
 
-    /* Secondary: Light Green */
-    --secondary: 140 65% 45%;        /* Soft bright green */
+    /* Secondary: Light Red */
+    --secondary: 1 77% 45%;        /* Soft bright red */
     --secondary-foreground: 0 0% 100%;
-    --secondary-light: 140 60% 85%;  /* Pale green */
+    --secondary-light: 1 77% 85%;  /* Pale red */
 
     /* Muted grays */
     --muted: 217 15% 96%;
@@ -43,21 +43,22 @@
     --destructive-foreground: 0 0% 100%;
 
     /* Borders, rings */
-    --border: 217 15% 90%;
+    --border-hex: #E53935;
+    --border: 1 77% 55.3%; /* HEX #E53935 / RGB 229,57,53 */
     --input: 217 15% 95%;
-    --ring: 145 65% 32%;
+    --ring: 1 77% 32%;
 
     --radius: 0.75rem;
 
     /* Sidebar Colors */
-    --sidebar-background: 145 25% 15%;         /* Deep Green */
-    --sidebar-foreground: 145 20% 85%;
-    --sidebar-primary: 145 65% 32%;
+    --sidebar-background: 1 77% 15%;         /* Deep Red */
+    --sidebar-foreground: 1 77% 85%;
+    --sidebar-primary: 1 77% 32%;
     --sidebar-primary-foreground: 0 0% 100%;
-    --sidebar-accent: 140 65% 45%;
+    --sidebar-accent: 1 77% 45%;
     --sidebar-accent-foreground: 0 0% 100%;
-    --sidebar-border: 145 25% 25%;
-    --sidebar-ring: 145 65% 32%;
+    --sidebar-border: 1 77% 55%;
+    --sidebar-ring: 1 77% 32%;
 
     /* Green Gradients */
     --gradient-primary: linear-gradient(
@@ -87,7 +88,7 @@
 
     /* Toggle */
     --toggle-bg: #f8f9fc;
-    --toggle-border: #ccc;
+    --toggle-border: #E53935;
     --icon-color: #4a4a4a;
     --active-icon: #fff;
   }
@@ -103,14 +104,14 @@
     --popover: 145 20% 12%;
     --popover-foreground: 145 15% 92%;
 
-    --primary: 145 70% 50%;        /* Brighter green for dark mode */
-    --primary-foreground: 145 20% 8%;
-    --primary-light: 145 65% 70%;
-    --primary-dark: 145 80% 35%;
+    --primary: 1 77% 50%;        /* Brighter red for dark mode */
+    --primary-foreground: 1 77% 8%;
+    --primary-light: 1 77% 70%;
+    --primary-dark: 1 77% 35%;
 
-    --secondary: 140 65% 55%;
-    --secondary-foreground: 145 20% 8%;
-    --secondary-light: 140 65% 75%;
+    --secondary: 1 77% 55%;
+    --secondary-foreground: 1 77% 8%;
+    --secondary-light: 1 77% 75%;
 
     --muted: 145 20% 15%;
     --muted-foreground: 145 15% 65%;
@@ -122,18 +123,19 @@
     --warning: 38 92% 60%;
     --destructive: 0 84% 65%;
 
-    --border: 145 20% 20%;
+    --border-hex: #E53935;
+    --border: 1 77% 55.3%; /* HEX #E53935 / RGB 229,57,53 */
     --input: 145 20% 15%;
-    --ring: 145 70% 50%;
+    --ring: 1 77% 50%;
 
-    --sidebar-background: 145 30% 5%;
-    --sidebar-foreground: 145 15% 85%;
-    --sidebar-primary: 145 70% 50%;
-    --sidebar-primary-foreground: 145 20% 8%;
-    --sidebar-accent: 145 20% 10%;
-    --sidebar-accent-foreground: 145 15% 85%;
-    --sidebar-border: 145 20% 15%;
-    --sidebar-ring: 145 70% 50%;
+    --sidebar-background: 1 77% 5%;
+    --sidebar-foreground: 1 77% 85%;
+    --sidebar-primary: 1 77% 50%;
+    --sidebar-primary-foreground: 1 77% 8%;
+    --sidebar-accent: 1 77% 10%;
+    --sidebar-accent-foreground: 1 77% 85%;
+    --sidebar-border: 1 77% 55%;
+    --sidebar-ring: 1 77% 50%;
   }
 }
 

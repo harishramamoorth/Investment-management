@@ -31,7 +31,7 @@
   justify-content: space-between;
   align-items: center;
   padding: 18px 20px;
-  border-bottom: 1px solid #eee;
+  border-bottom: 1px solid #E53935;
 }
 
 .close-btn {
@@ -59,16 +59,16 @@
 .select-box {
   width: 100%;
   padding: 10px;
-  border: 1.5px solid #cfd1d3;
+  border: 1.5px solid #E53935;
   border-radius: 8px;
   margin-bottom: 20px;
   transition: 0.2s;
 }
 
 .select-box:focus {
-  border-color: #0f8a3f;
+  border-color: #E53935;
   outline: none;
-  box-shadow: 0 0 0 2px rgba(15, 138, 63, 0.25);
+  box-shadow: 0 0 0 2px rgba(229, 57, 53, 0.25);
 }
 
 /* Footer Buttons */
@@ -80,13 +80,13 @@
   display: flex;
   justify-content: flex-end;
   gap: 12px;
-  border-top: 1px solid #eee;
+  border-top: 1px solid #E53935;
 }
 
 .reset-btn {
   padding: 8px 18px;
   border-radius: 8px;
-  border: 1px solid #ccc;
+  border: 1px solid #E53935;
   background: #f6f6f6;
   cursor: pointer;
 }

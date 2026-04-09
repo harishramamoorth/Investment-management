@@ -5813,8 +5813,8 @@ const handleOpenMainModal = () => {
                   data={chartData}
                   xAxisKey="year"
                   barKeys={[
-                    { key: "investment", color: "#16a34a", name: "Investment" },
-                    { key: "consolidatedProfit", color: "#a39316ff", name: "Returns" }
+                    { key: "investment", color: "#000000", name: "Investment" },
+                    { key: "consolidatedProfit", color: "#E53935", name: "Returns" }
                   ]}
                   extraTooltipFields={[
                     { key: "reinvestedAmount", name: "Reinvested", formatter: formatCurrency }

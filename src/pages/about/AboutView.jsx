@@ -211,7 +211,8 @@ const AboutView = ({ data }) => {
           viewport={{ once: true }}
         >
           <motion.h2
-            className="text-2xl md:text-3xl font-semibold text-green-700 mb-6 border-b pb-2"
+            className="text-2xl md:text-3xl font-semibold mb-6 border-b pb-2"
+            style={{ color: '#E53935' }}
             initial={{ opacity: 0, x: -40 }}
             whileInView={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.8 }}
@@ -228,7 +229,7 @@ const AboutView = ({ data }) => {
                 whileInView={{ opacity: 1, x: 0 }}
                 transition={{ duration: 0.6, delay: i * 0.1 }}
               >
-                <div className="mt-1 bg-green-100 p-1 rounded-full text-green-700">
+                <div className="mt-1 p-1 rounded-full text-white" style={{ backgroundColor: '#E53935' }}>
                    <ChevronRight size={16} strokeWidth={3} />
                 </div>
                 <p className="text-lg">{point}</p>
@@ -262,7 +263,8 @@ const AboutView = ({ data }) => {
           viewport={{ once: true }}
         >
           <motion.h2
-            className="text-2xl md:text-3xl font-semibold text-green-700 mb-6 border-b pb-2"
+            className="text-2xl md:text-3xl font-semibold mb-6 border-b pb-2"
+            style={{ color: '#E53935' }}
             initial={{ opacity: 0, x: -40 }}
             whileInView={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.8 }}
@@ -272,7 +274,7 @@ const AboutView = ({ data }) => {
 
           <div className="space-y-6 text-gray-700 leading-relaxed text-lg">
             <motion.p 
-                className="text-xl text-gray-800 font-bold"
+                className="text-xl text-black font-bold"
                 initial={{ opacity: 0 }} 
                 whileInView={{ opacity: 1 }} 
                 transition={{ duration: 0.6 }}
@@ -291,7 +293,8 @@ const AboutView = ({ data }) => {
             ))}
 
             <motion.p
-              className="font-bold text-green-800 pt-4 border-t"
+              className="font-bold pt-4 border-t"
+              style={{ color: '#E53935' }}
               initial={{ opacity: 0 }}
               whileInView={{ opacity: 1 }}
               transition={{ duration: 0.6 }}

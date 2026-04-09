@@ -380,18 +380,18 @@ const role = unique(allInvestor.map((m) => m?.role));
           );
         }).map((investor) => (
 
-            <Card key={investor?._id} className="border-muted-foreground/20 hover:shadow-elevated transition-smooth group">
+            <Card key={investor?._id} className="border-muted-foreground/20 hover:shadow-elevated transition-smooth group hover:bg-black hover:text-white">
             <CardHeader className="pb-3">
               <div className="flex items-start gap-4">
                 <Avatar className="h-12 w-12">
                   <AvatarImage src="AnonymousImage.jpg" alt={investor?.name} />
-                  <AvatarFallback className="bg-primary text-primary-foreground">
+                  <AvatarFallback className="bg-primary text-primary-foreground group-hover:bg-[#E53935] group-hover:text-white">
                     {getInitials(investor?.name)}
                   </AvatarFallback>
                 </Avatar>
                 
                 <div className="flex-1 space-y-1">
-                  <CardTitle className="text-lg leading-6">{investor?.name}</CardTitle>
+                  <CardTitle className="text-lg leading-6 group-hover:text-white">{investor?.name}</CardTitle>
                   {/* <div className="flex items-center gap-2">
                     <Badge variant={getRoleColor(investor?.role)}>
                       {investor?.role}
@@ -405,7 +405,7 @@ const role = unique(allInvestor.map((m) => m?.role));
                 </div>
                    <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-smooth">
                   
-                    <Button variant="ghost" size="sm" onClick={() => handleDeleteClick(investor._id)}  className="text-destructive hover:text-destructive">
+                    <Button variant="ghost" size="sm" onClick={() => handleDeleteClick(investor._id)}  className="text-destructive hover:text-destructive group-hover:text-white group-hover:hover:text-red-400">
                       <Trash2 className="w-4 h-4" />
                     </Button>
                   </div>
@@ -420,17 +420,17 @@ const role = unique(allInvestor.map((m) => m?.role));
                   <span className="text-muted-foreground break-all">{investor?.customId}</span>
                 </div> */}
                 <div className="flex items-center gap-2">
-                  <Tag className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-muted-foreground break-all">{investor?.customId}</span>
+                  <Tag className="h-4 w-4 group-hover:text-white text-muted-foreground" />
+                  <span className="group-hover:text-white text-muted-foreground break-all">{investor?.customId}</span>
                 </div>
                 <div className="flex items-center gap-2">
-                  <Mail className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-muted-foreground break-all">{investor?.email}</span>
+                  <Mail className="h-4 w-4 group-hover:text-white text-muted-foreground" />
+                  <span className="group-hover:text-white text-muted-foreground break-all">{investor?.email}</span>
                 </div>
                 
                 <div className="flex items-center gap-2">
-                  <Phone className="h-4 w-4 text-muted-foreground" />
-                  <span className="text-muted-foreground">{investor?.phone}</span>
+                  <Phone className="h-4 w-4 group-hover:text-white text-muted-foreground" />
+                  <span className="group-hover:text-white text-muted-foreground">{investor?.phone}</span>
                 </div>
 
                 {/* <div className="flex items-center gap-2">
@@ -448,10 +448,10 @@ const role = unique(allInvestor.map((m) => m?.role));
               <div className="flex gap-2 pt-2">
                 <Button 
                  onClick={() => navigate(`/investor/${investor._id}`)}
-                 variant="outline" size="sm" className="flex-1">
+                 variant="outline" size="sm" className="flex-1 transition-all hover:bg-[#E53935] hover:text-white hover:border-[#E53935] group-hover:bg-[#E53935] group-hover:border-[#E53935] group-hover:text-white">
                   View Profile
                 </Button>
-                <Button onClick={() => handleEdit(investor)}  variant="outline" size="sm" className="flex-1">
+                <Button onClick={() => handleEdit(investor)} variant="outline" size="sm" className="flex-1 transition-all hover:bg-[#E53935] hover:text-white hover:border-[#E53935] group-hover:bg-[#E53935] group-hover:border-[#E53935] group-hover:text-white">
                   Edit
                 </Button>
               </div>

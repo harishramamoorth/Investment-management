@@ -176,8 +176,15 @@ function Investment() {
       header: "Action Required",
       cell: (info) => {
         const action = info.getValue();
-        if (!action) return "-";
-        return <div className="text-sm text-muted-foreground max-w-xs">{action}</div>;
+        const investment = info.row.original;
+        const isMatured = checkIfMatured(investment.maturityDate);
+        const daysRemaining = calculateDaysRemaining(investment.maturityDate);
+        
+        const displayText = action && action.trim() 
+          ? action 
+          : generateActionMessage(investment, isMatured, daysRemaining);
+        
+        return <div className="text-sm text-muted-foreground max-w-xs">{displayText}</div>;
       },
     },
     {
@@ -350,6 +357,41 @@ function Investment() {
     const currentYear = today.getFullYear();
     const startYear = parseInt(yearStr.split('-')[0]);
     return startYear > currentYear;
+  };
+
+  // --- GENERATE AUTO ACTION MESSAGE BASED ON INVESTMENT STATUS ---
+  const generateActionMessage = (investment, isMatured, daysRemaining) => {
+    if (investment?.action && investment.action.trim()) {
+      return investment.action; // Use existing action if set
+    }
+    
+    const isPaid = checkBoolean(investment?.status);
+    const isReinvested = checkBoolean(investment?.reinvested);
+    const netDue = (investment?.amount || 0) - (investment?.paidInvestmentAmount || 0);
+    
+    // Smart default messages
+    if (isMatured && !isPaid) {
+      return "⚠️ Investment matured - Awaiting payment processing";
+    }
+    if (isMatured && isPaid) {
+      return "✅ Investment matured - Payment completed";
+    }
+    if (isReinvested) {
+      return "🔄 Reinvested - Monitor for next maturity date";
+    }
+    if (isPaid && netDue > 0) {
+      return `📋 Partial payment processed - Remaining: ₹${formatCurrency(netDue)}`;
+    }
+    if (isPaid) {
+      return "✅ Fully paid - All obligations completed";
+    }
+    if (daysRemaining && daysRemaining <= 90 && daysRemaining > 0) {
+      return `⏰ Approaching maturity in ${daysRemaining} days - Prepare for claim`;
+    }
+    if (daysRemaining && daysRemaining > 0) {
+      return `📅 Active - Maturing in ${daysRemaining} days`;
+    }
+    return "💼 No specific action required";
   };
 
   // --- CORE CALCULATION LOGIC (Global Stats) ---
@@ -1730,7 +1772,7 @@ const handleOpenNomineeModal = async (inv) => {
                               Action Required
                             </span>
                             <span className="block text-sm font-semibold text-amber-900 dark:text-amber-200 leading-tight">
-                              {latestInvestment.action || "No action specified"}
+                              {generateActionMessage(latestInvestment, isMatured, daysRemaining)}
                             </span>
                           </div>
                         </div>
@@ -1813,8 +1855,8 @@ const handleOpenNomineeModal = async (inv) => {
                   data={chartData}
                   xAxisKey="year"
                   barKeys={[
-                    { key: "investment", color: "#16a34a", name: "Investment" },
-                    { key: "consolidatedProfit", color: "#a39316ff", name: "Returns" }
+                    { key: "investment", color: "#000000", name: "Investment" },
+                    { key: "consolidatedProfit", color: "#E53935", name: "Returns" }
                   ]}
                   extraTooltipFields={[
                     { key: "reinvestedAmount", name: "Reinvested", formatter: formatCurrency }

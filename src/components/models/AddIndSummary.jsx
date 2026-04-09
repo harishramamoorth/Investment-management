@@ -214,7 +214,7 @@
 //             />
 
 //             {/* --- Live Calculation Summary Box --- */}
-//             <div className={styles.remainingSection} style={{ gridColumn: '1 / -1', padding: '15px', background: '#f0f7ff', borderRadius: '8px', border: '1px solid #cce3ff' }}>
+//             <div className={styles.remainingSection} style={{ gridColumn: '1 / -1', padding: '15px', background: '#f0f7ff', borderRadius: '8px', border: '1px solid #E53935' }}>
 //                 <h4 style={{ margin: '0 0 10px 0', fontSize: '14px', color: '#0056b3' }}>Live Balance Summary</h4>
 //                 <div style={{ display: 'flex', justifyContent: 'space-between' }}>
 //                   <p style={{ margin: 0 }}><strong>Remaining Investment:</strong> ₹{remainingInvestment.toLocaleString('en-IN')}</p>
@@ -427,7 +427,7 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, prefillIndSummary, onE
           <div className={styles.formGrid}>
             
             {/* --- SECTION 1: Core Details --- */}
-            <div style={{ gridColumn: '1 / -1', marginTop: '10px', borderBottom: '1px solid #eee', paddingBottom: '5px' }}>
+            <div style={{ gridColumn: '1 / -1', marginTop: '10px', borderBottom: '1px solid #E53935', paddingBottom: '5px' }}>
               <h3 style={{ fontSize: '14px', color: '#666', display: 'flex', alignItems: 'center', gap: '5px', margin: 0 }}>
                 <TagIcon size={14}/> Core Investment Details
               </h3>
@@ -463,7 +463,7 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, prefillIndSummary, onE
             />
 
             {/* --- SECTION 2: Timeline & Returns --- */}
-            <div style={{ gridColumn: '1 / -1', marginTop: '15px', borderBottom: '1px solid #eee', paddingBottom: '5px' }}>
+            <div style={{ gridColumn: '1 / -1', marginTop: '15px', borderBottom: '1px solid #E53935', paddingBottom: '5px' }}>
               <h3 style={{ fontSize: '14px', color: '#666', display: 'flex', alignItems: 'center', gap: '5px', margin: 0 }}>
                 <CalendarDays size={14}/> Timeline & Returns
               </h3>
@@ -487,7 +487,7 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, prefillIndSummary, onE
             </div>
 
             {/* --- SECTION 3: Reinvestment --- */}
-            <div style={{ gridColumn: '1 / -1', marginTop: '15px', borderBottom: '1px solid #eee', paddingBottom: '5px' }}>
+            <div style={{ gridColumn: '1 / -1', marginTop: '15px', borderBottom: '1px solid #E53935', paddingBottom: '5px' }}>
               <h3 style={{ fontSize: '14px', color: '#666', display: 'flex', alignItems: 'center', gap: '5px', margin: 0 }}>
                 <TrendingUp size={14}/> Reinvestment Data
               </h3>
@@ -514,7 +514,7 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, prefillIndSummary, onE
             )}
 
             {/* --- SECTION 4: Payment Status --- */}
-            <div style={{ gridColumn: '1 / -1', marginTop: '15px', borderBottom: '1px solid #eee', paddingBottom: '5px' }}>
+            <div style={{ gridColumn: '1 / -1', marginTop: '15px', borderBottom: '1px solid #E53935', paddingBottom: '5px' }}>
               <h3 style={{ fontSize: '14px', color: '#666', display: 'flex', alignItems: 'center', gap: '5px', margin: 0 }}>
                 <CreditCard size={14}/> Settlement / Payment Status
               </h3>
@@ -559,7 +559,7 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, prefillIndSummary, onE
               </>
             )}
 
-            <div style={{ gridColumn: '1 / -1', marginTop: '15px', borderBottom: '1px solid #eee', paddingBottom: '5px' }}>
+            <div style={{ gridColumn: '1 / -1', marginTop: '15px', borderBottom: '1px solid #E53935', paddingBottom: '5px' }}>
               <h3 style={{ fontSize: '14px', color: '#666', display: 'flex', alignItems: 'center', gap: '5px', margin: 0 }}>
                 <FileText size={14}/> Notes & Additional Details
               </h3>
@@ -596,7 +596,7 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, prefillIndSummary, onE
             </div>
 
             {/* --- Live Calculation Summary Box --- */}
-            <div className={styles.remainingSection} style={{ gridColumn: '1 / -1', padding: '15px', background: '#f0f7ff', borderRadius: '8px', border: '1px solid #cce3ff', marginTop: '10px' }}>
+            <div className={styles.remainingSection} style={{ gridColumn: '1 / -1', padding: '15px', background: '#f0f7ff', borderRadius: '8px', border: '1px solid #E53935', marginTop: '10px' }}>
                 <h4 style={{ margin: '0 0 10px 0', fontSize: '14px', color: '#0056b3' }}>Live Balance Summary</h4>
                 <div style={{ display: 'flex', justifyContent: 'space-between', fontWeight: '500' }}>
                   <p style={{ margin: 0 }}>Remaining Investment: <span style={{color: '#333'}}>₹{remainingInvestment.toLocaleString('en-IN')}</span></p>
@@ -606,7 +606,7 @@ function AddIndSummary({ isOpen, onClose, editIndSummary, prefillIndSummary, onE
 
           </div>
 
-          <div className={styles.actions} style={{ marginTop: '25px', paddingTop: '15px', borderTop: '1px solid #eaeaea' }}>
+          <div className={styles.actions} style={{ marginTop: '25px', paddingTop: '15px', borderTop: '1px solid #E53935' }}>
             <button type="button" onClick={onClose} className={styles.cancelButton}>Cancel</button>
             <button type="submit" disabled={btnLoading} className={styles.submitButton}>
               {btnLoading ? "Processing..." : editIndSummary ? "Update Summary" : prefillIndSummary ? "Submit Re-Investment" : "Add Summary"}
