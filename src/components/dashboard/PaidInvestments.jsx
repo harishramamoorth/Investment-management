@@ -6,6 +6,7 @@ import {
   FileSpreadsheet, Calendar, Receipt
 } from "lucide-react";
 
+import API from '../../axios';
 import { processPaidHistory } from '../../utils/financialUtils';
 import { useData } from '../../context/DataContext'; 
 
@@ -18,6 +19,15 @@ const PaidInvestments = () => {
   const [searchTerm, setSearchTerm] = useState("");
   const [selectedInvestor, setSelectedInvestor] = useState("");
   const [showMobileFilters, setShowMobileFilters] = useState(false);
+  const [editModal, setEditModal] = useState({
+      isOpen: false,
+      recordId: "",
+      investId: "",
+      investorName: "",
+      paidTransactionId: "",
+      paidAccountNumber: ""
+  });
+  const [isEditSubmitting, setIsEditSubmitting] = useState(false);
   
   // --- DATE RANGE STATE ---
   const [selectedYear, setSelectedYear] = useState("");
@@ -197,6 +207,47 @@ const PaidInvestments = () => {
 
   const handleViewDetails = (group) => navigate(`/investor/${group.investorId?._id || group.investorId}`);
 
+  const openEditModal = (recordId, investId, investorName, paidTransactionId, paidAccountNumber) => {
+      setEditModal({
+          isOpen: true,
+          recordId,
+          investId,
+          investorName,
+          paidTransactionId: paidTransactionId || "",
+          paidAccountNumber: paidAccountNumber || ""
+      });
+  };
+
+  const closeEditModal = () => {
+      setEditModal({
+          isOpen: false,
+          recordId: "",
+          investId: "",
+          investorName: "",
+          paidTransactionId: "",
+          paidAccountNumber: ""
+      });
+  };
+
+  const handleEditSubmit = async (e) => {
+      e.preventDefault();
+      if (!editModal.recordId) return;
+
+      setIsEditSubmitting(true);
+      try {
+          await API.put(`/individualSummary/${editModal.recordId}`, {
+              paidTransactionId: editModal.paidTransactionId,
+              paidAccountNumber: editModal.paidAccountNumber
+          });
+
+          window.location.reload();
+      } catch (error) {
+          console.error("Error saving payment details:", error);
+          alert("Unable to save transaction details. Check console for details.");
+          setIsEditSubmitting(false);
+      }
+  };
+
   // --- UI COMPONENTS ---
   const GroupedCard = ({ group }) => {
     const isFullySettled = group.overallBalanceDue <= 0;
@@ -246,22 +297,32 @@ const PaidInvestments = () => {
                                      </div>
                                  </div>
                                  
-                                 {(txnId || accNum) && (
-                                     <div className="flex flex-wrap items-center gap-2 mt-2 pt-2 border-t border-black/5 w-full">
-                                         {txnId && (
-                                             <div className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-medium border ${!idObj.isMatured ? 'bg-green-100/50 border-green-200/50 text-green-700' : 'bg-red-100/50 border-red-200/50 text-red-700'}`}>
-                                                 <span className="opacity-60 uppercase text-[9px]">Txn</span> 
-                                                 <span className="font-bold tracking-tight">{txnId}</span>
-                                             </div>
-                                         )}
-                                         {accNum && (
-                                             <div className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-medium border ${!idObj.isMatured ? 'bg-green-100/50 border-green-200/50 text-green-700' : 'bg-red-100/50 border-red-200/50 text-red-700'}`}>
-                                                 <span className="opacity-60 uppercase text-[9px]">A/C</span> 
-                                                 <span className="font-bold tracking-tight">{accNum}</span>
-                                             </div>
-                                         )}
-                                     </div>
-                                 )}
+                                 <div className="flex flex-wrap items-center gap-2 mt-2 pt-2 border-t border-black/5 w-full">
+                                     {txnId && (
+                                         <div className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-medium border ${!idObj.isMatured ? 'bg-green-100/50 border-green-200/50 text-green-700' : 'bg-red-100/50 border-red-200/50 text-red-700'}`}>
+                                             <span className="opacity-60 uppercase text-[9px]">Txn</span> 
+                                             <span className="font-bold tracking-tight">{txnId}</span>
+                                         </div>
+                                     )}
+                                     {accNum && (
+                                         <div className={`flex items-center gap-1.5 px-2 py-0.5 rounded-md text-[10px] font-medium border ${!idObj.isMatured ? 'bg-green-100/50 border-green-200/50 text-green-700' : 'bg-red-100/50 border-red-200/50 text-red-700'}`}>
+                                             <span className="opacity-60 uppercase text-[9px]">A/C</span> 
+                                             <span className="font-bold tracking-tight">{accNum}</span>
+                                         </div>
+                                     )}
+                                     {!txnId && !accNum && (
+                                         <span className="text-[10px] font-medium text-slate-400 italic">Pending Details</span>
+                                     )}
+                                     {idObj.recordId && (
+                                         <button
+                                             type="button"
+                                             onClick={() => openEditModal(idObj.recordId, idObj.displayId, group.investorName, idObj.paidTransactionId, idObj.paidAccountNumber)}
+                                             className="text-[10px] font-bold text-slate-600 border border-slate-200 rounded-full px-2 py-1 hover:bg-slate-100 transition"
+                                         >
+                                             Edit
+                                         </button>
+                                     )}
+                                 </div>
                              </div>
                          );
                      })}
@@ -402,27 +463,33 @@ const PaidInvestments = () => {
                                      {idObj.displayId}
                                  </span>
                                  
-                                 {(txnId || accNum) ? (
-                                     <div className="flex flex-wrap items-center gap-2">
-                                         {txnId && (
-                                             <div className="flex items-center gap-1.5">
-                                                 <span className="text-[9px] font-semibold text-slate-400 uppercase tracking-wider">Txn</span> 
-                                                 <span className="text-[11px] font-bold text-slate-700">{txnId}</span>
-                                             </div>
-                                         )}
-                                         
-                                         {txnId && accNum && <span className="text-slate-300 mx-1">|</span>}
-                                         
-                                         {accNum && (
-                                             <div className="flex items-center gap-1.5">
-                                                 <span className="text-[9px] font-semibold text-slate-400 uppercase tracking-wider">A/C</span> 
-                                                 <span className="text-[11px] font-bold text-slate-700">{accNum}</span>
-                                             </div>
-                                         )}
-                                     </div>
-                                 ) : (
-                                     <span className="text-[10px] font-medium text-slate-400 italic">Pending Details</span>
-                                 )}
+                                 <div className="flex flex-wrap items-center gap-2">
+                                     {txnId && (
+                                         <div className="flex items-center gap-1.5">
+                                             <span className="text-[9px] font-semibold text-slate-400 uppercase tracking-wider">Txn</span> 
+                                             <span className="text-[11px] font-bold text-slate-700">{txnId}</span>
+                                         </div>
+                                     )}
+                                     {txnId && accNum && <span className="text-slate-300 mx-1">|</span>}
+                                     {accNum && (
+                                         <div className="flex items-center gap-1.5">
+                                             <span className="text-[9px] font-semibold text-slate-400 uppercase tracking-wider">A/C</span> 
+                                             <span className="text-[11px] font-bold text-slate-700">{accNum}</span>
+                                         </div>
+                                     )}
+                                     {!txnId && !accNum && (
+                                         <span className="text-[10px] font-medium text-slate-400 italic">Pending Details</span>
+                                     )}
+                                     {idObj.recordId && (
+                                         <button
+                                             type="button"
+                                             onClick={() => openEditModal(idObj.recordId, idObj.displayId, group.investorName, idObj.paidTransactionId, idObj.paidAccountNumber)}
+                                             className="text-[10px] font-bold text-slate-600 border border-slate-200 rounded-full px-2 py-1 hover:bg-slate-100 transition"
+                                         >
+                                             Edit
+                                         </button>
+                                     )}
+                                 </div>
                              </div>
                          );
                      })}
@@ -595,6 +662,56 @@ const PaidInvestments = () => {
                 )}
             </div>
         </div>
+
+        {editModal.isOpen && (
+            <div className="fixed inset-0 z-[100] flex items-center justify-center bg-black/50 backdrop-blur-sm p-4">
+                <div className="w-full max-w-md bg-white rounded-3xl border border-gray-200 shadow-2xl p-6 md:p-8 overflow-y-auto max-h-[90vh]">
+                    <div className="flex items-center justify-between gap-3 mb-5">
+                        <div>
+                            <h3 className="text-xl font-black text-gray-900">Edit Paid Details</h3>
+                            <p className="text-sm text-gray-500 mt-1">{editModal.investorName} • {editModal.investId}</p>
+                        </div>
+                        <button onClick={closeEditModal} className="text-gray-500 hover:text-gray-900">Close</button>
+                    </div>
+                    <form onSubmit={handleEditSubmit} className="space-y-5">
+                        <div className="space-y-2">
+                            <label className="text-xs font-bold text-gray-500 uppercase tracking-wide ml-1">Paid Transaction ID</label>
+                            <input
+                                type="text"
+                                minLength="12"
+                                maxLength="22"
+                                title="If provided, Transaction ID must be between 12 and 22 characters"
+                                placeholder="e.g. UTR123456789"
+                                value={editModal.paidTransactionId}
+                                onChange={(e) => setEditModal({ ...editModal, paidTransactionId: e.target.value })}
+                                disabled={isEditSubmitting}
+                                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 font-bold text-gray-900 focus:ring-2 focus:ring-emerald-500/20 outline-none text-base disabled:opacity-50 transition-all hover:border-gray-300"
+                            />
+                        </div>
+                        <div className="space-y-2">
+                            <label className="text-xs font-bold text-gray-500 uppercase tracking-wide ml-1">Paid Account Number</label>
+                            <input
+                                type="text"
+                                minLength="4"
+                                maxLength="18"
+                                title="If provided, Account Number must be between 9 and 18 digits"
+                                placeholder="e.g. 1234567890"
+                                value={editModal.paidAccountNumber}
+                                onChange={(e) => setEditModal({ ...editModal, paidAccountNumber: e.target.value })}
+                                disabled={isEditSubmitting}
+                                className="w-full bg-gray-50 border border-gray-200 rounded-xl px-4 py-3 font-bold text-gray-900 focus:ring-2 focus:ring-emerald-500/20 outline-none text-base disabled:opacity-50 transition-all hover:border-gray-300"
+                            />
+                        </div>
+                        <div className="flex justify-end gap-3 pt-2">
+                            <button type="button" onClick={closeEditModal} disabled={isEditSubmitting} className="text-gray-500 py-3 px-4 rounded-2xl border border-gray-200 hover:bg-gray-100 transition">Cancel</button>
+                            <button type="submit" disabled={isEditSubmitting} className="bg-emerald-600 text-white py-3 px-4 rounded-2xl font-bold hover:bg-emerald-700 transition disabled:opacity-60">
+                                {isEditSubmitting ? 'Saving...' : 'Save Details'}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        )}
       </div>
     </div>
   );

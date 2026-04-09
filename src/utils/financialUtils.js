@@ -276,15 +276,24 @@ export const processPaidHistory = (investments) => {
             const visibleAmount = idPaidInv + idPaidRetVisible;
             
             if (visibleAmount > 0) {
-                // Find the latest investment record in this group to grab the transaction details
-                const latestInv = invList[invList.length - 1]; 
+                // Find the latest paid investment record in this group to grab the transaction details
+                const latestInv = invList
+                    .filter(record => checkBoolean(record.status))
+                    .reduce((latest, current) => {
+                        const latestDate = latest
+                            ? new Date(latest.paidInvestmentDate || latest.paidReturnsDate || 0)
+                            : new Date(0);
+                        const currentDate = new Date(current.paidInvestmentDate || current.paidReturnsDate || 0);
+                        return currentDate > latestDate ? current : latest;
+                    }, null) || invList[invList.length - 1];
 
                 paidIds.push({
                     displayId: investId,
                     isMatured: isMatured,
                     latestPaidDate: idLatestPaidDate,
-                    paidTransactionId: latestInv.paidTransactionId || "",
-                    paidAccountNumber: latestInv.paidAccountNumber || ""
+                    paidTransactionId: latestInv?.paidTransactionId || "",
+                    paidAccountNumber: latestInv?.paidAccountNumber || "",
+                    recordId: latestInv?._id || latestInv?.id || ""
                 });
             } else {
                 unpaidCount += 1;
