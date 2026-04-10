@@ -779,15 +779,16 @@ const MaturityNotification = ({ investments = [] }) => {
   }, [investments, sessionPaidIds]);
 
   const baseDisplayList = useInvestmentFilter(processedData, { searchTerm, activeTab, selectedInvestor });
+  const selectedMonthIndex = selectedMonth === "" ? null : Number(selectedMonth);
 
   const displayList = useMemo(() => {
       if (!baseDisplayList) return [];
       return baseDisplayList.filter(item => {
           const matchYear = !selectedYear || item.mDate.getFullYear().toString() === selectedYear;
-          const matchMonth = !selectedMonth || item.mDate.getMonth().toString() === selectedMonth;
+          const matchMonth = selectedMonthIndex === null || item.mDate.getMonth() === selectedMonthIndex;
           return matchYear && matchMonth;
       });
-  }, [baseDisplayList, selectedYear, selectedMonth]);
+  }, [baseDisplayList, selectedYear, selectedMonthIndex]);
 
   const availableInvestors = useMemo(() => {
       const filteredForDropdown = processedData.filter(item => {
@@ -797,7 +798,7 @@ const MaturityNotification = ({ investments = [] }) => {
               item.displayId.toLowerCase().includes(searchTerm.toLowerCase());
           
           const matchYear = !selectedYear || item.mDate.getFullYear().toString() === selectedYear;
-          const matchMonth = !selectedMonth || item.mDate.getMonth().toString() === selectedMonth;
+          const matchMonth = selectedMonthIndex === null || item.mDate.getMonth() === selectedMonthIndex;
 
           return matchesTab && matchesSearch && matchYear && matchMonth;
       });
@@ -810,16 +811,22 @@ const MaturityNotification = ({ investments = [] }) => {
       return processedData.filter(item => {
           if (!item.mDate || isNaN(item.mDate.getTime())) return false;
 
+          const itemCategory = String(item.category || '').trim().toLowerCase();
+          const normalizedTab = String(activeTab || '').trim().toLowerCase();
+          if (normalizedTab === 'all' && itemCategory === 'paid') return false;
+          if (normalizedTab !== 'all' && itemCategory !== normalizedTab) return false;
+
           const matchesInvestor = !selectedInvestor || item.investorName === selectedInvestor;
           const matchesSearch = !searchTerm ||
               item.investorName.toLowerCase().includes(searchTerm.toLowerCase()) ||
               item.displayId.toLowerCase().includes(searchTerm.toLowerCase());
           const matchesYear = !selectedYear || item.mDate.getFullYear().toString() === selectedYear;
-          const matchesMonth = !selectedMonth || item.mDate.getMonth().toString() === selectedMonth;
+          const selectedMonthIndex = selectedMonth === "" ? null : Number(selectedMonth);
+          const matchesMonth = selectedMonthIndex === null || item.mDate.getMonth() === selectedMonthIndex;
 
           return matchesInvestor && matchesSearch && matchesYear && matchesMonth;
       });
-  }, [processedData, selectedInvestor, searchTerm, selectedYear, selectedMonth]);
+  }, [processedData, selectedInvestor, searchTerm, selectedYear, selectedMonth, activeTab]);
 
   const filteredSummaryStats = useMemo(() => {
       const stats = {
@@ -865,6 +872,13 @@ const MaturityNotification = ({ investments = [] }) => {
       // Sorts months chronologically (0 to 11 / Jan to Dec)
       return Array.from(months).sort((a, b) => a - b); 
   }, [processedData, activeTab, selectedYear]);
+
+  const handleTabChange = (tab) => {
+      setActiveTab(tab);
+      setSelectedYear("");
+      setSelectedMonth("");
+      setSelectedInvestor("");
+  };
 
   const handleViewDetails = (item) => navigate(`/investor/${item.investorId?._id || item.investorId}`);
   const handleReinvest = (item) => navigate('/individualSummaries', { state: { reinvestData: item } });
@@ -1158,13 +1172,13 @@ await API.put(`/individualSummary/${record._id}`, {
       
       {/* 1. TOP SUMMARY METRICS */}
       <div className="flex gap-3 md:gap-4 overflow-x-auto pb-2 scrollbar-hide snap-x flex-nowrap shrink-0">
-          <StatCard title="Overdue" category="overdue" amount={filteredSummaryStats.overdue} color="red" active={activeTab === 'overdue'} onClick={() => {setActiveTab('overdue'); setSelectedYear(""); setSelectedMonth("");}} />
-          <StatCard title="Due Soon" category="due_soon" amount={filteredSummaryStats.due_soon} color="orange" active={activeTab === 'due_soon'} onClick={() => {setActiveTab('due_soon'); setSelectedYear(""); setSelectedMonth("");}} />
-          <StatCard title="Upcoming" category="upcoming" amount={filteredSummaryStats.upcoming} color="blue" active={activeTab === 'upcoming'} onClick={() => {setActiveTab('upcoming'); setSelectedYear(""); setSelectedMonth("");}} />
-          <StatCard title="1 Year" category="one_year" amount={filteredSummaryStats.one_year} color="purple" active={activeTab === 'one_year'} onClick={() => {setActiveTab('one_year'); setSelectedYear(""); setSelectedMonth("");}} />
-          <StatCard title="Future" category="future" amount={filteredSummaryStats.future} color="gray" active={activeTab === 'future'} onClick={() => {setActiveTab('future'); setSelectedYear(""); setSelectedMonth("");}} />
+          <StatCard title="Overdue" category="overdue" amount={filteredSummaryStats.overdue} color="red" active={activeTab === 'overdue'} onClick={() => handleTabChange('overdue')} />
+          <StatCard title="Due Soon" category="due_soon" amount={filteredSummaryStats.due_soon} color="orange" active={activeTab === 'due_soon'} onClick={() => handleTabChange('due_soon')} />
+          <StatCard title="Upcoming" category="upcoming" amount={filteredSummaryStats.upcoming} color="blue" active={activeTab === 'upcoming'} onClick={() => handleTabChange('upcoming')} />
+          <StatCard title="1 Year" category="one_year" amount={filteredSummaryStats.one_year} color="purple" active={activeTab === 'one_year'} onClick={() => handleTabChange('one_year')} />
+          <StatCard title="Future" category="future" amount={filteredSummaryStats.future} color="gray" active={activeTab === 'future'} onClick={() => handleTabChange('future')} />
           
-          <button onClick={() => {setActiveTab('all'); setSelectedYear(""); setSelectedMonth("");}} className={`shrink-0 snap-start w-[130px] md:w-auto md:flex-1 p-3.5 rounded-xl border transition-all text-left flex flex-col justify-between shadow-sm hover:shadow-md hover:-translate-y-0.5 duration-200 ${activeTab === 'all' ? 'bg-gray-900 text-white border-gray-800' : 'bg-white text-gray-900 border-gray-200'}`}>
+          <button onClick={() => handleTabChange('all')} className={`shrink-0 snap-start w-[130px] md:w-auto md:flex-1 p-3.5 rounded-xl border transition-all text-left flex flex-col justify-between shadow-sm hover:shadow-md hover:-translate-y-0.5 duration-200 ${activeTab === 'all' ? 'bg-gray-900 text-white border-gray-800' : 'bg-white text-gray-900 border-gray-200'}`}>
              <div>
                  <span className={`text-[10px] md:text-[11px] font-bold uppercase ${activeTab === 'all' ? 'text-gray-300' : 'text-gray-400'}`}>Total Pending</span>
                  <p className={`text-[9px] font-semibold mt-0.5 ${activeTab === 'all' ? 'text-gray-400' : 'text-gray-500'}`}>All Accounts</p>
