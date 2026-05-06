@@ -284,12 +284,10 @@ function IndvidualSummary() {
       const isReinvested = checkBoolean(inv.reinvested);
       const currentAmount = getAmount(inv.amount);
       
-      // Initial investment: largest amount among non-reinvested records
       if (!isReinvested && currentAmount > investmentMap[investId].initialInvestment) {
         investmentMap[investId].initialInvestment = currentAmount;
       }
 
-      // Reinvestments
       if (isReinvested) {
         investmentMap[investId].reinvested = true;
         const shouldAddToPrincipal = checkBoolean(inv.addToPrincipal);
@@ -301,10 +299,8 @@ function IndvidualSummary() {
         }
       }
 
-      // Profits
       investmentMap[investId].totalProfit += getAmount(inv.consolidatedProfit);
 
-      // Payments
       const isPaid = checkBoolean(inv.status);
       const shouldDeduct = inv.deductFromTotal !== false;
       if (isPaid && shouldDeduct) {
@@ -316,11 +312,9 @@ function IndvidualSummary() {
         }
       }
 
-      // Update maturity date (latest)
       if (inv.maturityDate && new Date(inv.maturityDate) > new Date(investmentMap[investId].maturityDate)) {
         investmentMap[investId].maturityDate = inv.maturityDate;
       }
-      // Keep earliest investment date for export
       if (inv.date && (!investmentMap[investId].investmentDate || new Date(inv.date) < new Date(investmentMap[investId].investmentDate))) {
         investmentMap[investId].investmentDate = inv.date;
       }
@@ -384,36 +378,36 @@ function IndvidualSummary() {
   // ============================================================================
   // REACTIVE DATA (filters applied)
   // ============================================================================
-const filteredData = useMemo(() => {
-  if (!allFySummary.length) return [];
+  const filteredData = useMemo(() => {
+    if (!allFySummary.length) return [];
 
-  let filtered = [...allFySummary];
+    let filtered = [...allFySummary];
 
-  // Year filter
-  if (filterValues.startFy && filterValues.endFy) {
-    filtered = filtered.filter((item) => {
-      const originalYear = item?.yearSummaryId?.year;
-      let itemFy;
+    // Year filter
+    if (filterValues.startFy && filterValues.endFy) {
+      filtered = filtered.filter((item) => {
+        const originalYear = item?.yearSummaryId?.year;
+        let itemFy;
 
-      if (originalYear === "2020-2021" || originalYear === "2021-2022") {
-        itemFy = originalYear;
-      } else {
-        itemFy = getFinancialYearFromDate(item.date);
-        if (!itemFy) itemFy = originalYear;
-      }
+        if (originalYear === "2020-2021" || originalYear === "2021-2022") {
+          itemFy = originalYear;
+        } else {
+          itemFy = getFinancialYearFromDate(item.date);
+          if (!itemFy) itemFy = originalYear;
+        }
 
-      if (!itemFy) return false;
-      return itemFy >= filterValues.startFy && itemFy <= filterValues.endFy;
-    });
-  }
+        if (!itemFy) return false;
+        return itemFy >= filterValues.startFy && itemFy <= filterValues.endFy;
+      });
+    }
 
-  // Investor filter
-  if (filterValues.investor && filterValues.investor.length > 0) {
-    filtered = filtered.filter(p => filterValues.investor.includes(p?.investorId?.name));
-  }
+    // Investor filter
+    if (filterValues.investor && filterValues.investor.length > 0) {
+      filtered = filtered.filter(p => filterValues.investor.includes(p?.investorId?.name));
+    }
 
-  return filtered;
-}, [allFySummary, filterValues]);
+    return filtered;
+  }, [allFySummary, filterValues]);
 
   // Compute totals from filtered data
   const computedStats = useMemo(() => {
@@ -452,7 +446,6 @@ const filteredData = useMemo(() => {
   const activeData = useMemo(() => {
     if (!filteredData.length) return [];
 
-    // Map per-investId net values from computedStats rows
     const idNetMap = new Map();
     computedStats.perInvestmentRows.forEach(row => {
       idNetMap.set(row.investId, {
@@ -462,7 +455,6 @@ const filteredData = useMemo(() => {
       });
     });
 
-    // Group records by investId to get totals for allocation
     const idMap = new Map();
     filteredData.forEach(item => {
       const id = item.investId;
@@ -508,7 +500,6 @@ const filteredData = useMemo(() => {
       });
     }
 
-    // Apply status filter if needed
     if (filterValues.status) {
       return allocated.filter(item => item.calculatedStatus === filterValues.status);
     }
