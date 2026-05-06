@@ -384,36 +384,36 @@ function IndvidualSummary() {
   // ============================================================================
   // REACTIVE DATA (filters applied)
   // ============================================================================
-  const filteredData = useMemo(() => {
-    if (!allFySummary.length) return [];
+const filteredData = useMemo(() => {
+  if (!allFySummary.length) return [];
 
-    let filtered = [...allFySummary];
+  let filtered = [...allFySummary];
 
-    // Year filter
-    if (filterValues.startFy && filterValues.endFy) {
-      filtered = filtered.filter((item) => {
-        const originalYear = item?.yearSummaryId?.year;
-        let itemFy;
-        if (originalYear === "2020-2021" || originalYear === "2021-2022") {
-          itemFy = originalYear;
-        } else {
-          itemFy = getFinancialYearFromDate(item.date);
+  // Year filter
+  if (filterValues.startFy && filterValues.endFy) {
+    filtered = filtered.filter((item) => {
+      const originalYear = item?.yearSummaryId?.year;
+      let itemFy;
 
-          if (!itemFy) itemFy = originalYear;
-          
-        }
-        if (!itemFy) return false;
-        return itemFy >= filterValues.startFy && itemFy <= filterValues.endFy;
-      });
-    }
+      if (originalYear === "2020-2021" || originalYear === "2021-2022") {
+        itemFy = originalYear;
+      } else {
+        itemFy = getFinancialYearFromDate(item.date);
+        if (!itemFy) itemFy = originalYear;
+      }
 
-    // Investor filter
-    if (filterValues.investor && filterValues.investor.length > 0) {
-      filtered = filtered.filter(p => filterValues.investor.includes(p?.investorId?.name));
-    }
+      if (!itemFy) return false;
+      return itemFy >= filterValues.startFy && itemFy <= filterValues.endFy;
+    });
+  }
 
-    return filtered;
-  }, [allFySummary, filterValues]);
+  // Investor filter
+  if (filterValues.investor && filterValues.investor.length > 0) {
+    filtered = filtered.filter(p => filterValues.investor.includes(p?.investorId?.name));
+  }
+
+  return filtered;
+}, [allFySummary, filterValues]);
 
   // Compute totals from filtered data
   const computedStats = useMemo(() => {
