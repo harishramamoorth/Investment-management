@@ -398,8 +398,9 @@ function IndvidualSummary() {
           itemFy = originalYear;
         } else {
           itemFy = getFinancialYearFromDate(item.date);
-          
+
           if (!itemFy) itemFy = originalYear;
+          
         }
         if (!itemFy) return false;
         return itemFy >= filterValues.startFy && itemFy <= filterValues.endFy;
