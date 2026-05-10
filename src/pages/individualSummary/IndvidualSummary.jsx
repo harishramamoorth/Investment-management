@@ -243,37 +243,23 @@ function IndvidualSummary() {
     status: ""
   });
 
-  const initialPrincipals = useMemo(() => {
-    const map = {};
-    (allFySummary || []).forEach(item => {
-      const id = item.investId;
-      if (!id) return;
-      const isReinvested = checkBoolean(item.reinvested);
-      const amount = getAmount(item.amount);
-      if (!isReinvested && amount > (map[id] || 0)) {
-        map[id] = amount;
-      }
-    });
-    return map;
-  }, [allFySummary]);
-
   // ============================================================================
-  // EXACT CALCULATION ENGINE (mirrors InvestorDetail's calculateNetAmounts)
+  // CORRECT CALCULATION ENGINE (max principal, not sum)
   // ============================================================================
-  const calculateNetAmounts = (investments, initialPrincipals) => {
+  const calculateNetAmounts = (investments) => {
     const investmentMap = {};
 
     investments.forEach(inv => {
       const investId = inv.investId;
       if (!investmentMap[investId]) {
         investmentMap[investId] = {
-          initialInvestment: initialPrincipals[investId] || 0,
+          initialInvestment: 0,
           reinvestedToPrincipal: 0,
           reinvestedNotAdded: 0,
           totalProfit: 0,
           paidInv: 0,
-          paidRetActual: 0,    // For due calculation (always subtracts)
-          paidRetVisible: 0,    // For display (respects showOnDashboard)
+          paidRetActual: 0,
+          paidRetVisible: 0,
           maturityDate: inv.maturityDate,
           reinvested: false,
           investmentDate: inv.date,
@@ -284,10 +270,12 @@ function IndvidualSummary() {
       const isReinvested = checkBoolean(inv.reinvested);
       const currentAmount = getAmount(inv.amount);
       
+      // ✅ MAXIMUM non‑reinvested amount (not sum)
       if (!isReinvested && currentAmount > investmentMap[investId].initialInvestment) {
         investmentMap[investId].initialInvestment = currentAmount;
       }
 
+      // Reinvestments
       if (isReinvested) {
         investmentMap[investId].reinvested = true;
         const shouldAddToPrincipal = checkBoolean(inv.addToPrincipal);
@@ -299,8 +287,10 @@ function IndvidualSummary() {
         }
       }
 
+      // Profits
       investmentMap[investId].totalProfit += getAmount(inv.consolidatedProfit);
 
+      // Payments
       const isPaid = checkBoolean(inv.status);
       const shouldDeduct = inv.deductFromTotal !== false;
       if (isPaid && shouldDeduct) {
@@ -312,9 +302,11 @@ function IndvidualSummary() {
         }
       }
 
+      // Update maturity date (latest)
       if (inv.maturityDate && new Date(inv.maturityDate) > new Date(investmentMap[investId].maturityDate)) {
         investmentMap[investId].maturityDate = inv.maturityDate;
       }
+      // Keep earliest investment date for export
       if (inv.date && (!investmentMap[investId].investmentDate || new Date(inv.date) < new Date(investmentMap[investId].investmentDate))) {
         investmentMap[investId].investmentDate = inv.date;
       }
@@ -388,14 +380,12 @@ function IndvidualSummary() {
       filtered = filtered.filter((item) => {
         const originalYear = item?.yearSummaryId?.year;
         let itemFy;
-
         if (originalYear === "2020-2021" || originalYear === "2021-2022") {
           itemFy = originalYear;
         } else {
           itemFy = getFinancialYearFromDate(item.date);
           if (!itemFy) itemFy = originalYear;
         }
-
         if (!itemFy) return false;
         return itemFy >= filterValues.startFy && itemFy <= filterValues.endFy;
       });
@@ -409,7 +399,7 @@ function IndvidualSummary() {
     return filtered;
   }, [allFySummary, filterValues]);
 
-  // Compute totals from filtered data
+  // Compute totals from filtered data (investment-level aggregation)
   const computedStats = useMemo(() => {
     if (!filteredData.length) {
       return {
@@ -424,10 +414,10 @@ function IndvidualSummary() {
         perInvestmentRows: [],
       };
     }
-    return calculateNetAmounts(filteredData, initialPrincipals);
-  }, [filteredData, initialPrincipals]);
+    return calculateNetAmounts(filteredData);
+  }, [filteredData]);
 
-  // Update stats state
+  // Update stats state (gross, paid, net returns, etc.)
   useEffect(() => {
     setInvestorStats({
       grossInvestment: computedStats.grossInvestment,
@@ -442,7 +432,263 @@ function IndvidualSummary() {
     });
   }, [computedStats]);
 
-  // For table/card views we need to allocate net values per record proportionally
+  // ============================================================================
+  // ALL RAW DATA (for reports, ignoring filters)
+  // ============================================================================
+  const allRawData = useMemo(() => allFySummary, [allFySummary]);
+
+  // ============================================================================
+  // NEW: Sum of per‑year gross investment (matches Dashboard's total)
+  // ============================================================================
+  const perYearGrossInvestmentTotal = useMemo(() => {
+    if (!allFySummary.length) return 0;
+    
+    const years = [...new Set((summaryContext || []).map(s => s.year).filter(Boolean))];
+    let total = 0;
+    
+    years.forEach(year => {
+      let yearFiltered = [...allFySummary];
+      
+      // Apply FY range filter (same as filteredData logic)
+      if (filterValues.startFy && filterValues.endFy) {
+        yearFiltered = yearFiltered.filter(item => {
+          const originalYear = item?.yearSummaryId?.year;
+          let itemFy;
+          if (originalYear === "2020-2021" || originalYear === "2021-2022") {
+            itemFy = originalYear;
+          } else {
+            itemFy = getFinancialYearFromDate(item.date);
+            if (!itemFy) itemFy = originalYear;
+          }
+          if (!itemFy) return false;
+          return itemFy >= filterValues.startFy && itemFy <= filterValues.endFy;
+        });
+      }
+      
+      // Filter by exact year
+      yearFiltered = yearFiltered.filter(item => {
+        const originalYear = item?.yearSummaryId?.year;
+        let itemFy;
+        if (originalYear === "2020-2021" || originalYear === "2021-2022") {
+          itemFy = originalYear;
+        } else {
+          itemFy = getFinancialYearFromDate(item.date);
+          if (!itemFy) itemFy = originalYear;
+        }
+        return itemFy === year;
+      });
+      
+      // Apply investor filter
+      if (filterValues.investor && filterValues.investor.length > 0) {
+        yearFiltered = yearFiltered.filter(p => filterValues.investor.includes(p?.investorId?.name));
+      }
+      
+      const yearStats = calculateNetAmounts(yearFiltered);
+      total += yearStats.grossInvestment;
+    });
+    
+    return total;
+  }, [allFySummary, filterValues, summaryContext]);
+
+  // ============================================================================
+  // NEW: Sum of per‑year net investment (matches Dashboard's total column)
+  // ============================================================================
+  const perYearNetInvestmentTotal = useMemo(() => {
+    if (!allFySummary.length) return 0;
+    
+    const years = [...new Set((summaryContext || []).map(s => s.year).filter(Boolean))];
+    let total = 0;
+    
+    years.forEach(year => {
+      let yearFiltered = [...allFySummary];
+      
+      if (filterValues.startFy && filterValues.endFy) {
+        yearFiltered = yearFiltered.filter(item => {
+          const originalYear = item?.yearSummaryId?.year;
+          let itemFy;
+          if (originalYear === "2020-2021" || originalYear === "2021-2022") {
+            itemFy = originalYear;
+          } else {
+            itemFy = getFinancialYearFromDate(item.date);
+            if (!itemFy) itemFy = originalYear;
+          }
+          if (!itemFy) return false;
+          return itemFy >= filterValues.startFy && itemFy <= filterValues.endFy;
+        });
+      }
+      
+      
+      yearFiltered = yearFiltered.filter(item => {
+        const originalYear = item?.yearSummaryId?.year;
+        let itemFy;
+        if (originalYear === "2020-2021" || originalYear === "2021-2022") {
+          itemFy = originalYear;
+        } else {
+          itemFy = getFinancialYearFromDate(item.date);
+          if (!itemFy) itemFy = originalYear;
+        }
+        return itemFy === year;
+      });
+      
+      if (filterValues.investor && filterValues.investor.length > 0) {
+        yearFiltered = yearFiltered.filter(p => filterValues.investor.includes(p?.investorId?.name));
+      }
+      
+      const yearStats = calculateNetAmounts(yearFiltered);
+      total += yearStats.netInvestment;
+    });
+    
+    return total;
+  }, [allFySummary, filterValues, summaryContext]);
+
+  // ============================================================================
+  // Data for "Download Totals By Investment" – includes financial year & subtotals, using ALL data
+  // ============================================================================
+ const enhancedTotalsData = useMemo(() => {
+  // Step 1: Start with all raw data, then apply same filters as filteredData
+  let filteredInvestments = [...allRawData];
+
+  // Apply FY range filter (exact same logic as in filteredData)
+  if (filterValues.startFy && filterValues.endFy) {
+    filteredInvestments = filteredInvestments.filter((item) => {
+      const originalYear = item?.yearSummaryId?.year;
+      let itemFy;
+      if (originalYear === "2020-2021" || originalYear === "2021-2022") {
+        itemFy = originalYear;
+      } else {
+        itemFy = getFinancialYearFromDate(item.date);
+        if (!itemFy) itemFy = originalYear;
+      }
+      if (!itemFy) return false;
+      return itemFy >= filterValues.startFy && itemFy <= filterValues.endFy;
+    });
+  }
+
+  // Apply investor filter
+  if (filterValues.investor && filterValues.investor.length > 0) {
+    filteredInvestments = filteredInvestments.filter(p =>
+      filterValues.investor.includes(p?.investorId?.name)
+    );
+  }
+
+  if (!filteredInvestments.length) return [];
+
+  // Get distinct financial years from filtered data (not from all summaryContext)
+  const yearsPresent = [...new Set(
+    filteredInvestments.map(inv => {
+      let fy = inv?.yearSummaryId?.year;
+      if (!fy && inv?.date) fy = getFinancialYearFromDate(inv.date);
+      return fy;
+    }).filter(Boolean)
+  )].sort((a, b) => parseInt(a.split('-')[0]) - parseInt(b.split('-')[0]));
+
+  const result = [];
+  let grandTotalNetInv = 0;
+
+  for (const fy of yearsPresent) {
+    const yearRecords = filteredInvestments.filter(inv => {
+      let invFy = inv?.yearSummaryId?.year;
+      if (!invFy && inv?.date) invFy = getFinancialYearFromDate(inv.date);
+      return invFy === fy;
+    });
+    if (yearRecords.length === 0) continue;
+
+    const yearStats = calculateNetAmounts(yearRecords);
+    const yearRows = yearStats.perInvestmentRows.map(row => ({
+      ...row,
+      financialYear: fy,
+    }));
+    result.push(...yearRows);
+
+    // Subtotal row
+    result.push({
+      sNo: '',
+      investId: `SUBTOTAL - ${fy}`,
+      investorName: '',
+      investmentDate: '',
+      maturityDate: '',
+      netInvestment: yearStats.netInvestment,
+      netReturns: yearStats.netReturns,
+      paidAmount: 0,
+      realInvestmentBeforePaid: 0,
+      realReturnsBeforePaid: 0,
+      status: '',
+      financialYear: fy,
+    });
+    grandTotalNetInv += yearStats.netInvestment;
+  }
+
+  // Grand total row
+  result.push({
+    sNo: '',
+    investId: 'TOTAL (PER-YEAR SUM)',
+    investorName: '',
+    investmentDate: '',
+    maturityDate: '',
+    netInvestment: grandTotalNetInv,
+    netReturns: 0,
+    paidAmount: 0,
+    realInvestmentBeforePaid: 0,
+    realReturnsBeforePaid: 0,
+    status: '',
+    financialYear: '',
+  });
+
+  return result;
+}, [allRawData, filterValues]); // ← filterValues dependency is critical
+
+  // Columns for the above report
+  const enhancedTotalsDownloadColumns = [
+    { header: "S.No", key: "sNo" },
+    { header: "Investor ID", key: "investId" },
+    { header: "Investor Name", key: "investorName" },
+    { header: "Financial Year", key: "financialYear" },
+    { header: "Investment Date", key: "investmentDate" },
+    { header: "Maturity Date", key: "maturityDate" },
+    { header: "Net Investment (Remaining)", key: "netInvestment" },
+    { header: "Net Returns (Remaining)", key: "netReturns" },
+    { header: "Paid Amount (Total)", key: "paidAmount" },
+    { header: "Real Investment Before Paid", key: "realInvestmentBeforePaid" },
+    { header: "Real Returns Before Paid", key: "realReturnsBeforePaid" },
+    { header: "Status", key: "status" }
+  ];
+
+  // ============================================================================
+  // Data for "Download Full Report" – uses ALL raw data (no filtering, no allocation)
+  // ============================================================================
+  const downloadData = useMemo(() => {
+    if (!allRawData.length) return [];
+    
+    return allRawData.map((item, idx) => ({
+      investId: item.investId || '',
+      yearSummaryId: item.yearSummaryId || { year: '' },
+      investorId: item.investorId || { name: '' },
+      date: item.date || '',
+      amount: getAmount(item.amount),
+      reinvested: item.reinvested ? 'Yes' : 'No',
+      addToPrincipal: item.addToPrincipal ? 'Yes' : 'No',
+      reinvestedAmount: getAmount(item.reinvestedAmount),
+      agreementDate: item.agreementDate || '',
+      lockinYears: item.lockinYears || '',
+      maturityDate: item.maturityDate || '',
+      shareRatio: item.shareRatio || '',
+      currentYearReturns: getAmount(item.currentYearReturns),
+      previousYearDueProfit: getAmount(item.previousYearDueProfit),
+      consolidatedProfit: getAmount(item.consolidatedProfit),
+      returnsOnInvestment: item.returnsOnInvestment || '',
+      // Compute a simple status for the report (you can refine as needed)
+      calculatedStatus: determineStatus(
+        getAmount(item.amount),
+        getAmount(item.consolidatedProfit),
+        0,
+        item.maturityDate,
+        item.status
+      ),
+      description: item.description || '',
+    }));
+  }, [allRawData]);
+
+  // For table/card views – allocate net values proportionally (kept as is)
   const activeData = useMemo(() => {
     if (!filteredData.length) return [];
 
@@ -506,72 +752,15 @@ function IndvidualSummary() {
     return allocated;
   }, [filteredData, computedStats.perInvestmentRows, filterValues.status]);
 
-  // Download data for full report (includes a total row)
-  const downloadData = useMemo(() => {
-    if (!activeData.length) return [];
-
-    let totalInvestment = 0;
-    let totalReturns = 0;
-    let totalCurrentReturns = 0;
-
-    activeData.forEach(item => {
-      totalInvestment += getAmount(item.amount);
-      totalReturns += getAmount(item.consolidatedProfit);
-      totalCurrentReturns += getAmount(item.currentYearReturns);
-    });
-
-    const totalRow = {
-      investId: "TOTALS",
-      yearSummaryId: { year: "" },
-      investorId: { name: "" },
-      date: "",
-      amount: totalInvestment,
-      reinvested: "",
-      addToPrincipal: "",
-      reinvestedAmount: 0,
-      agreementDate: "",
-      lockinYears: "",
-      maturityDate: "",
-      shareRatio: "",
-      currentYearReturns: totalCurrentReturns,
-      previousYearDueProfit: "",
-      consolidatedProfit: totalReturns,
-      returnsOnInvestment: "",
-      calculatedStatus: ""
-    };
-
-    return [...activeData, totalRow];
-  }, [activeData]);
-
-  // Enhanced columns for "Download Totals By Investment"
-  const enhancedTotalsDownloadColumns = [
-    { header: "S.No", key: "sNo" },
-    { header: "Investor ID", key: "investId" },
-    { header: "Investor Name", key: "investorName" },
-    { header: "Investment Date", key: "investmentDate" },
-    { header: "Maturity Date", key: "maturityDate" },
-    { header: "Net Investment (Remaining)", key: "netInvestment" },
-    { header: "Net Returns (Remaining)", key: "netReturns" },
-    { header: "Paid Amount (Total)", key: "paidAmount" },
-    { header: "Real Investment Before Paid", key: "realInvestmentBeforePaid" },
-    { header: "Real Returns Before Paid", key: "realReturnsBeforePaid" },
-    { header: "Status", key: "status" }
-  ];
-
-  // --- FILTER & HANDLER FUNCTIONS ---
+  // --- FILTER & HANDLER FUNCTIONS (unchanged) ---
   const handleToggle = (newView) => setView(newView);
-
-  const applyFilters = (filters) => {
-    setFilterValues(filters);
-  };
-
+  const applyFilters = (filters) => setFilterValues(filters);
   const handleYearRangeChange = (type, value) => {
     const newFilters = { ...filterValues, [type]: value };
     if (type === "startFy" && !newFilters.endFy) newFilters.endFy = value;
     if (type === "endFy" && !newFilters.startFy) newFilters.startFy = value;
     applyFilters(newFilters);
   };
-
   const onApplyFilterComp = (filtersFromComp) => {
     applyFilters({ ...filterValues, investor: filtersFromComp?.investor || [] });
   };
@@ -579,7 +768,6 @@ function IndvidualSummary() {
   useEffect(() => {
     const allData = individualSummaryContext || [];
     setAllFySummary(allData);
-
     const isRedirect = location.state?.openEditForId;
     if (isRedirect) {
       applyFilters({ startFy: "", endFy: "", investor: [], status: "" });
@@ -837,9 +1025,9 @@ function IndvidualSummary() {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <StatsCard
                   title="Gross Investment (Original)"
-                  value={formatCurrency(investorStats.grossInvestment)}
+                  value={formatCurrency(perYearGrossInvestmentTotal)}   // ← changed to match Dashboard
                   icon={<ReceiptIndianRupee className="w-5 h-5" />}
-                  description="Total principal ever invested (including reinvested amounts added to principal)"
+                  description="Sum of per‑year gross investment (matches Dashboard total). Total principal ever invested (including reinvested amounts added to principal)."
                 />
                 <StatsCard
                   title="Gross Returns (Original)"
@@ -879,28 +1067,28 @@ function IndvidualSummary() {
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
                 <StatsCard
                   title="Net Investment (Remaining)"
-                  value={formatCurrency(investorStats.netInvestment)}
+                  value={formatCurrency(perYearNetInvestmentTotal)}
                   icon={<ReceiptIndianRupee className="w-5 h-5" />}
-                  description="Investment still due after payments"
+                  description="Sum of per‑year net investment (matches Dashboard)"
                 />
                 <StatsCard
                   title="Net Returns (Remaining)"
                   value={formatCurrency(investorStats.netReturns)}
                   icon={<ReceiptIndianRupee className="w-5 h-5" />}
-                  description="Returns still due after payments"
+                  description="Returns still due after payments (investment‑level)"
                 />
                 <StatsCard
                   title="Net Balance Due"
                   value={formatCurrency(investorStats.netTotal)}
                   icon={<ReceiptIndianRupee className="w-5 h-5" />}
-                  description="Remaining investment + remaining returns"
+                  description="Remaining investment + remaining returns (investment‑level)"
                 />
               </div>
 
               <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-sm text-blue-800 flex items-start gap-2">
                 <Info className="w-5 h-5 mt-0.5 flex-shrink-0" />
                 <div>
-                  <strong>Understanding the numbers:</strong> “Gross Investment” includes all principal contributions (original + reinvested amounts added to principal). “Gross Returns” includes all profits. “Paid” shows what has been deducted where the “Deduct from Total” flag is ON. “Net” = Gross – Paid, so Gross is always ≥ Net. The table and card views show net amounts proportionally allocated per financial year, so yearly sums add up correctly.
+                  <strong>Understanding the numbers:</strong> “Gross Investment” includes all principal contributions (original + reinvested amounts added to principal). “Gross Returns” includes all profits. “Paid” shows what has been deducted where the “Deduct from Total” flag is ON. The “Net Investment (Remaining)” card now shows the sum of per‑year net investment – identical to the Dashboard’s total. The other “Net” cards remain investment‑level.
                 </div>
               </div>
             </>
@@ -909,16 +1097,15 @@ function IndvidualSummary() {
           <div className="flex items-center gap-3">
             <ReportDownloader
               data={downloadData}
-              title={`Investment Report (${filterValues.startFy || "Start"} to ${filterValues.endFy || "End"})`}
+              title={`Investment Report (All Records)`}
               columns={downloadColumns} 
               buttonText="Download Full Report"
               icon={<FileSpreadsheet size={18} />} 
               className="bg-black text-white hover:bg-zinc-800 transition-colors"
             />
-
             <ReportDownloader
-              data={computedStats.perInvestmentRows}
-              title={`Investment Summary - Totals Per ID (${filterValues.startFy || "Start"} to ${filterValues.endFy || "End"})`}
+              data={enhancedTotalsData}
+              title={`Investment Summary - Totals Per ID (All Years)`}
               columns={enhancedTotalsDownloadColumns}
               buttonText="Download Totals By Investment" 
               icon={<FileDown size={18} />} 

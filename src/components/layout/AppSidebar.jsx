@@ -5,7 +5,10 @@ import {
   UserCheck, 
   Home,
   Wallet, 
-  CheckCircle 
+  CheckCircle,
+  TrendingUp,
+  CalendarDays,
+  Layers   // alternative – you can use Building2 or Layers
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import {
@@ -30,23 +33,39 @@ export function AppSidebar() {
   let mainItems = [];
 
   if (user?.role === "Admin" || user?.role === "admin") {
-      mainItems = [
-        { title: "Dashboard", url: "/", icon: Home },
-        { title: "Admin Analytics", url: "/maturity-manager", icon: Wallet }, 
-        { title: "Admin Paid History", url: "/paid-history", icon: CheckCircle },
-        { title: "Summary", url: "/summaries", icon: Calendar },
-        { title: "Admin Individual Summary", url: "/individualSummaries", icon: CheckSquare },
-        { title: "Admin Investors", url: "/investors", icon: UserCheck },
-        { title: "Admin Users", url: "/userLists", icon: UserCheck },
-        { title: "About", url: "/about", icon: UserCheck },
-      ];
+    mainItems = [
+      { title: "Dashboard", url: "/", icon: Home },
+      { title: "Admin Analytics", url: "/maturity-manager", icon: Wallet },
+      { title: "Returns", url: "/returns", icon: TrendingUp }, 
+      { title: "Admin Paid History", url: "/paid-history", icon: CheckCircle },
+      { title: "Summary", url: "/summaries", icon: Calendar },
+      // { 
+      //   title: "Admin Individual Summary (Multi‑Year)", 
+      //   url: "/individualSummaries", 
+      //   icon: CheckSquare 
+      // },
+
+      { 
+        title: "Admin Individual Summary (Single Year)", 
+        url: "/individualSummaries/single-year", 
+        icon: CalendarDays
+      },
+      // { 
+      //   title: "Admin Individual Summary (Full Portfolio)",  // 👈 NEW: all years combined
+      //   url: "/full-portfolio", 
+      //   icon: Building2   // or Layers, PieChart, etc.
+      // },
+      { title: "Admin Investors", url: "/investors", icon: UserCheck },
+      { title: "Admin Users", url: "/userLists", icon: UserCheck },
+      { title: "About", url: "/about", icon: UserCheck },
+    ];
   } else {
-     mainItems = [
-       { title: "Dashboard", url: "/", icon: Home },
-       { title: "Investments", url: "/investments", icon: UserCheck },
-       { title: "Summary", url: "/summaries", icon: Calendar },
-       { title: "About", url: "/about", icon: UserCheck },
-     ];
+    mainItems = [
+      { title: "Dashboard", url: "/", icon: Home },
+      { title: "Investments", url: "/investments", icon: UserCheck },
+      { title: "Summary", url: "/summaries", icon: Calendar },
+      { title: "About", url: "/about", icon: UserCheck },
+    ];
   }
 
   return (
@@ -54,10 +73,7 @@ export function AppSidebar() {
       className={`${collapsed ? "w-16" : "w-64"} border-r border-white/10 bg-black transition-smooth z-100 flex flex-col`}
       collapsible="icon"
     >
-      {/* HEADER SECTION
-        - 'shrink-0' prevents the header from getting squished if the menu is long.
-        - Fixed heights (h-16 vs h-32) stop the logo from causing page scroll.
-      */}
+      {/* HEADER SECTION */}
       <div 
         className={`border-b border-white/10 bg-[#E53935] flex items-center justify-center shrink-0 transition-all duration-300 
           ${collapsed ? "h-16 p-2" : "h-32 p-4"}`}
@@ -65,7 +81,6 @@ export function AppSidebar() {
         <img 
           src="/logo3.jpeg" 
           alt="MRG Logo" 
-          // object-contain guarantees the whole logo shows without clipping
           className={`object-contain transition-all duration-500 ease-in-out
             ${collapsed 
               ? "w-8 h-8 rounded-md" 
@@ -74,7 +89,7 @@ export function AppSidebar() {
         />
       </div>
 
-      {/* Sidebar Content area - 'flex-1' allows only this part to scroll if needed */}
+      {/* Sidebar Content area */}
       <SidebarContent className="px-2 py-4 bg-black flex-1 overflow-y-auto overflow-x-hidden">
         <SidebarGroup className="bg-black">
           <SidebarGroupLabel className="text-white/40 text-xs font-semibold uppercase tracking-wider mb-3">
@@ -87,7 +102,7 @@ export function AppSidebar() {
                   <NavLink 
                     to={item.url} 
                     end={item.url === "/"} 
-                    onClick={() => { if (isMobile) setOpenMobile(false);}} 
+                    onClick={() => { if (isMobile) setOpenMobile(false); }} 
                   >
                     {({ isActive }) => (
                       <SidebarMenuButton 
