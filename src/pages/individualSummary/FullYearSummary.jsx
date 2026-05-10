@@ -13,13 +13,15 @@
 //   FileSpreadsheet, 
 //   FileDown,
 //   Info,
-//   Loader2
+//   Loader2,
+//   ArrowRight // <-- Added Icon
 // } from "lucide-react";
 // import ViewToggleSwitch from "@/components/Toggle/ViewToggleSwitch";
 // import DataTable from "@/components/Table/DataTable";
 // import AddIndSummary from "@/components/models/AddIndSummary";
 // import { useData } from "@/context/DataContext";
 // import API from "@/axios";
+// import { useNavigate } from "react-router-dom"; // <-- Added import
 // import ReportDownloader from "@/components/Report/ReportDownloader";
 // import {
 //   AlertDialog,
@@ -42,6 +44,8 @@
 // import BarChartOverview from "../../components/dashboard/BarCharOverview";
 
 // function FullYearSummary() {
+//   const navigate = useNavigate(); // <-- Initialized hook
+
 //   // ---------- HELPERS ----------
 //   const checkBoolean = (value) => {
 //     if (value === true || value === "true" || value === "Yes" || value === 1) return true;
@@ -185,7 +189,6 @@
 //   // Fetch ALL Yearly Summaries from backend schema on load
 //   useEffect(() => {
 //     setIsLoadingSummaries(true);
-//     // 🔥 CACHE BUSTER ADDED HERE
 //     API.get(`/api/yearly-summary?_t=${Date.now()}`)
 //       .then(res => {
 //         setAllYearlySummaries(res.data);
@@ -331,7 +334,6 @@
 //     }));
 //   }, [activeData]);
 
-
 //   // ---------- DOWNLOAD EXCEL REPORT 2 (Totals & Remaining Principal) ----------
 //   const investorTotalsReportData = useMemo(() => {
 //     if (!allYearlySummaries.length) return [];
@@ -427,14 +429,12 @@
 //       await API.post('/api/yearly-summary/recompute-all');
 //       await new Promise(resolve => setTimeout(resolve, 800));
 
-//       const t = Date.now(); // 🔥 CACHE BUSTER CREATED HERE
+//       const t = Date.now();
       
-//       // Fetch Individual Table Data WITH CACHE BUSTER
 //       const indRes = await API.get(`/individualSummary?_t=${t}`);
 //       setAllFySummary(indRes.data);
 //       setIndividualSummaryContext(indRes.data);
 
-//       // Fetch Yearly Stats WITH CACHE BUSTER
 //       const ysRes = await API.get(`/api/yearly-summary?_t=${t}`);
 //       setAllYearlySummaries(ysRes.data);
 //     } catch (err) {
@@ -447,7 +447,6 @@
 //     try {
 //       const payloadToSave = { ...summaryData };
       
-//       // ⚡ EXTREME PAYLOAD SCRUBBER TO PREVENT 500 ERRORS ⚡
 //       delete payloadToSave._id;
 //       delete payloadToSave.id;
 //       delete payloadToSave.customId; 
@@ -475,11 +474,9 @@
 //         if (foundYear) payloadToSave.yearSummaryId = foundYear.value;
 //       }
 
-//       // Add to DB
 //       const res = await API.post('/individualSummary', payloadToSave);
 //       const savedDoc = res.data.individualSummary || res.data;
 
-//       // OPTIMISTIC UPDATE
 //       const investor = investorOptions.find(m => m.value === payloadToSave.investorId);
 //       const fYear = fOptions.find(f => f.value === payloadToSave.yearSummaryId);
 //       const optimisticNew = {
@@ -495,7 +492,6 @@
 //       setShowModal(false);
 //       setInfoDialog({ open: true, type: "success", message: "New investment added and totals synced!" });
       
-//       // BACKGROUND SYNC
 //       await refreshAllData();
       
 //     } catch (error) {
@@ -536,7 +532,6 @@
 
 //       await API.put(`/individualSummary/${updated._id}`, payloadToUpdate);
       
-//       // OPTIMISTIC UPDATE
 //       const investor = investorOptions.find(m => m.value === payloadToUpdate.investorId);
 //       const fYear = fOptions.find(f => f.value === payloadToUpdate.yearSummaryId);
 //       const optimisticUpdate = {
@@ -553,7 +548,6 @@
 //       setShowModal(false);
 //       setInfoDialog({ open: true, type: "success", message: "Investment updated and totals synced!" });
 
-//       // BACKGROUND SYNC
 //       await refreshAllData();
       
 //     } catch (error) {
@@ -575,7 +569,6 @@
 //     const id = confirmDialog.projectId;
 //     setConfirmDialog({ open: false, projectId: null });
     
-//     // OPTIMISTIC UPDATE
 //     const newAllData = allFySummary.filter(s => s._id !== id);
 //     setAllFySummary(newAllData);
 //     setIndividualSummaryContext(newAllData);
@@ -584,7 +577,6 @@
 //       await API.delete(`/individualSummary/${id}`);
 //       setInfoDialog({ open: true, type: "success", message: "Summary deleted and totals synced!" });
       
-//       // BACKGROUND SYNC
 //       await refreshAllData();
 //     } catch (err) {
 //       console.warn("Delete threw an error, resyncing...", err);
@@ -608,6 +600,16 @@
 //           <ViewToggleSwitch currentView={view} onToggle={handleToggle} />
 //         </div>
 //         <div className="flex items-center gap-2">
+          
+//           {/* 🔥 NEW BUTTON: Navigate to Single Year Page */}
+//           <Button 
+//             variant="outline" 
+//             className="flex-1 sm:flex-none border-primary text-primary hover:bg-primary/10 transition-smooth"
+//             onClick={() => navigate("/individualSummaries/single-year")}
+//           >
+//             Single Year View <ArrowRight className="w-4 h-4 ml-2" />
+//           </Button>
+
 //           <Button disabled={isSyncing} mobileFloating className="bg-gradient-primary hover:opacity-90 transition-smooth shadow-construction flex-1 sm:flex-none" onClick={() => setShowModal(true)}>
 //             <Plus className="w-4 h-4 mr-2" /> New Individual Summary
 //           </Button>
@@ -737,6 +739,7 @@
 
 // export default FullYearSummary;
 import { useEffect, useMemo, useState } from "react";
+import { useNavigate } from "react-router-dom"; 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -752,14 +755,14 @@ import {
   FileDown,
   Info,
   Loader2,
-  ArrowRight // <-- Added Icon
+   ArrowRight,  
+  Calendar
 } from "lucide-react";
 import ViewToggleSwitch from "@/components/Toggle/ViewToggleSwitch";
 import DataTable from "@/components/Table/DataTable";
 import AddIndSummary from "@/components/models/AddIndSummary";
 import { useData } from "@/context/DataContext";
 import API from "@/axios";
-import { useNavigate } from "react-router-dom"; // <-- Added import
 import ReportDownloader from "@/components/Report/ReportDownloader";
 import {
   AlertDialog,
@@ -782,8 +785,7 @@ import FilterComp from "../../components/filter/FilterComp";
 import BarChartOverview from "../../components/dashboard/BarCharOverview";
 
 function FullYearSummary() {
-  const navigate = useNavigate(); // <-- Initialized hook
-
+   const navigate = useNavigate(); 
   // ---------- HELPERS ----------
   const checkBoolean = (value) => {
     if (value === true || value === "true" || value === "Yes" || value === 1) return true;
@@ -907,10 +909,10 @@ function FullYearSummary() {
 
   const [filterValues, setFilterValues] = useState({ investor: [], status: "" });
 
-  // PURE BACKEND DATA SOURCE FOR CARDS & EXCEL EXPORT
   const [allYearlySummaries, setAllYearlySummaries] = useState([]);
   const [isLoadingSummaries, setIsLoadingSummaries] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
+  const [isProcessing, setIsProcessing] = useState(false);
 
   // ---------- FETCH DATA ----------
   useEffect(() => {
@@ -924,7 +926,6 @@ function FullYearSummary() {
     setFOptions((summaryContext || []).map((s) => ({ value: s?._id, label: s?.year })));
   };
 
-  // Fetch ALL Yearly Summaries from backend schema on load
   useEffect(() => {
     setIsLoadingSummaries(true);
     API.get(`/api/yearly-summary?_t=${Date.now()}`)
@@ -1006,6 +1007,57 @@ function FullYearSummary() {
     setInvestorStats(computedStats);
   }, [computedStats]);
 
+  // 🔥 UPDATE 1: YEAR-BY-YEAR TABLE VISIBILITY LOGIC 🔥
+  // This uses exact backend math, but ONLY shows when investor filter is applied!
+  const combinedYearlyTable = useMemo(() => {
+    if (!allYearlySummaries.length) return [];
+    
+    // HIDE THE TABLE IF NO INVESTOR IS FILTERED
+    if (!filterValues.investor || filterValues.investor.length === 0) {
+      return []; 
+    }
+
+    let targetSummaries = allYearlySummaries;
+    
+    const selectedIds = filterValues.investor.map(name => {
+      const opt = investorOptions.find(o => o.label === name);
+      return opt ? String(opt.value) : null;
+    }).filter(Boolean);
+
+    targetSummaries = targetSummaries.filter(ys => {
+      const id = typeof ys.investorId === 'object' ? String(ys.investorId._id || ys.investorId) : String(ys.investorId);
+      return selectedIds.includes(id);
+    });
+
+    const yearMap = new Map();
+    targetSummaries.forEach(ys => {
+      let yr = ys.year;
+      if (yr === "2020-2021") yr = "2021-2022"; // Merge the early years visually
+
+      if (!yearMap.has(yr)) {
+        yearMap.set(yr, {
+          year: yr,
+          totalPrincipalInvested: 0, totalGrossReturns: 0, portfolioValue: 0,
+          principalWithdrawn: 0, returnsWithdrawn: 0, totalWithdrawn: 0,
+          remainingPrincipal: 0, remainingReturns: 0, netOutstandingBalance: 0
+        });
+      }
+      const entry = yearMap.get(yr);
+      entry.totalPrincipalInvested += ys.totalPrincipalInvested || 0;
+      entry.totalGrossReturns += ys.totalGrossReturns || 0;
+      entry.portfolioValue += ys.portfolioValue || 0;
+      entry.principalWithdrawn += ys.principalWithdrawn || 0;
+      entry.returnsWithdrawn += ys.returnsWithdrawn || 0;
+      entry.totalWithdrawn += ys.totalWithdrawn || 0;
+      entry.remainingPrincipal += ys.remainingPrincipal || 0;
+      entry.remainingReturns += ys.remainingReturns || 0;
+      entry.netOutstandingBalance += ys.netOutstandingBalance || 0;
+    });
+
+    return Array.from(yearMap.values()).sort((a, b) => b.year.localeCompare(a.year));
+  }, [allYearlySummaries, filterValues.investor, investorOptions]);
+
+
   // Active data for table/card views (Raw mapping)
   const activeData = useMemo(() => {
     if (!filteredData.length) return [];
@@ -1072,85 +1124,144 @@ function FullYearSummary() {
     }));
   }, [activeData]);
 
-  // ---------- DOWNLOAD EXCEL REPORT 2 (Totals & Remaining Principal) ----------
-  const investorTotalsReportData = useMemo(() => {
-    if (!allYearlySummaries.length) return [];
 
-    let targetSummaries = allYearlySummaries;
-    if (filterValues.investor && filterValues.investor.length > 0) {
-      const selectedIds = filterValues.investor.map(name => {
-        const opt = investorOptions.find(o => o.label === name);
-        return opt ? String(opt.value) : null;
-      }).filter(Boolean);
+  // 🔥 UPDATE 2: ADVANCED MATH ENGINE FOR EXACT REINVESTMENT EXPORT 🔥
+  const calculateNetAmounts = (investments) => {
+    const investmentMap = {};
 
-      targetSummaries = allYearlySummaries.filter(ys => {
-        const id = typeof ys.investorId === 'object' ? String(ys.investorId._id || ys.investorId) : String(ys.investorId);
-        return selectedIds.includes(id);
-      });
-    }
-
-    const investorMap = new Map();
-
-    targetSummaries.forEach(ys => {
-      const investorName = typeof ys.investorId === 'object' ? ys.investorId.name : "Unknown Investor";
-      
-      if (!investorMap.has(investorName)) {
-        investorMap.set(investorName, {
-          investorName,
-          totalPrincipalInvested: 0,
-          principalWithdrawn: 0,
-          remainingPrincipal: 0,
-          totalGrossReturns: 0,
-          returnsWithdrawn: 0,
-          remainingReturns: 0,
-          netOutstandingBalance: 0
-        });
+    investments.forEach(inv => {
+      const investId = inv.investId || inv._id;
+      if (!investmentMap[investId]) {
+        investmentMap[investId] = {
+          initialInvestment: 0,
+          reinvestedToPrincipal: 0,
+          totalProfit: 0,
+          paidInv: 0,
+          paidRetActual: 0,
+          paidRetVisible: 0,
+          maturityDate: inv.maturityDate,
+          investmentDate: inv.date,
+          maturityDateForExport: inv.maturityDate,
+        };
       }
+
+      const currentAmount = getAmount(inv.amount);
+      const isReinvested = checkBoolean(inv.reinvested);
       
-      const entry = investorMap.get(investorName);
-      entry.totalPrincipalInvested += ys.totalPrincipalInvested || 0;
-      entry.principalWithdrawn += ys.principalWithdrawn || 0;
-      entry.remainingPrincipal += ys.remainingPrincipal || 0;
-      entry.totalGrossReturns += ys.totalGrossReturns || 0;
-      entry.returnsWithdrawn += ys.returnsWithdrawn || 0;
-      entry.remainingReturns += ys.remainingReturns || 0;
-      entry.netOutstandingBalance += ys.netOutstandingBalance || 0;
+      // EXACT FIX: Do NOT capture Principal if it is a Reinvestment row
+      if (!isReinvested && currentAmount > investmentMap[investId].initialInvestment) {
+        investmentMap[investId].initialInvestment = currentAmount;
+      }
+
+      if (isReinvested) {
+        const shouldAddToPrincipal = checkBoolean(inv.addToPrincipal);
+        const rAmount = getAmount(inv.reinvestedAmount);
+        if (shouldAddToPrincipal) {
+          investmentMap[investId].reinvestedToPrincipal += rAmount;
+        }
+      }
+
+      // ALWAYS capture returns
+      investmentMap[investId].totalProfit += getAmount(inv.consolidatedProfit);
+
+      const isPaid = checkBoolean(inv.status);
+      const shouldDeduct = inv.deductFromTotal !== false;
+      if (isPaid && shouldDeduct) {
+        investmentMap[investId].paidInv += getAmount(inv.paidInvestmentAmount);
+        const paidRet = getAmount(inv.paidReturnsAmount);
+        investmentMap[investId].paidRetActual += paidRet;
+        if (inv.showOnDashboard !== false) {
+          investmentMap[investId].paidRetVisible += paidRet;
+        }
+      }
+
+      if (inv.maturityDate && new Date(inv.maturityDate) > new Date(investmentMap[investId].maturityDate || 0)) {
+        investmentMap[investId].maturityDate = inv.maturityDate;
+      }
+      if (inv.date && (!investmentMap[investId].investmentDate || new Date(inv.date) < new Date(investmentMap[investId].investmentDate || 9999999999999))) {
+        investmentMap[investId].investmentDate = inv.date;
+      }
+      if (inv.maturityDate && (!investmentMap[investId].maturityDateForExport || new Date(inv.maturityDate) > new Date(investmentMap[investId].maturityDateForExport || 0))) {
+        investmentMap[investId].maturityDateForExport = inv.maturityDate;
+      }
     });
 
-    const rows = Array.from(investorMap.values());
-    
-    // Add Grand Total Row at the bottom
-    if (rows.length > 0) {
-      const grandTotal = rows.reduce((acc, curr) => {
-          acc.totalPrincipalInvested += curr.totalPrincipalInvested;
-          acc.principalWithdrawn += curr.principalWithdrawn;
-          acc.remainingPrincipal += curr.remainingPrincipal;
-          acc.totalGrossReturns += curr.totalGrossReturns;
-          acc.returnsWithdrawn += curr.returnsWithdrawn;
-          acc.remainingReturns += curr.remainingReturns;
-          acc.netOutstandingBalance += curr.netOutstandingBalance;
-          return acc;
-      }, {
-          investorName: "GRAND TOTAL",
-          totalPrincipalInvested: 0, principalWithdrawn: 0, remainingPrincipal: 0,
-          totalGrossReturns: 0, returnsWithdrawn: 0, remainingReturns: 0, netOutstandingBalance: 0
+    let totalGrossInv = 0, totalGrossRet = 0, totalPaidInv = 0, totalPaidRet = 0, totalNetInv = 0, totalNetRet = 0;
+    const resultRows = [];
+    let serialNumber = 1;
+
+    Object.keys(investmentMap).forEach(id => {
+      const item = investmentMap[id];
+      const totalInvestment = item.initialInvestment + item.reinvestedToPrincipal;
+      const netInvestment = Math.max(0, totalInvestment - item.paidInv);
+      const netReturns = Math.max(0, item.totalProfit - item.paidRetActual);
+      const totalPaidOut = item.paidInv + item.paidRetVisible;
+      const calcStatus = determineStatus(netInvestment, netReturns, totalPaidOut, item.maturityDate, false);
+
+      const invRecord = investments.find(i => (i.investId === id || i._id === id));
+      const investorName = invRecord?.investorId?.name || "N/A";
+
+      resultRows.push({
+        sNo: serialNumber++,
+        investId: id,
+        investorName: investorName,
+        investmentDate: item.investmentDate ? formatDate(item.investmentDate) : "N/A",
+        maturityDate: item.maturityDateForExport ? formatDate(item.maturityDateForExport) : "N/A",
+        netInvestment: calcStatus === "Settled" ? 0 : netInvestment,
+        netReturns: calcStatus === "Settled" ? 0 : netReturns,
+        paidAmount: totalPaidOut,
+        realInvestmentBeforePaid: totalInvestment,
+        realReturnsBeforePaid: item.totalProfit,
+        status: calcStatus
       });
-      rows.push(grandTotal);
-    }
 
-    return rows;
-  }, [allYearlySummaries, filterValues.investor, investorOptions]);
+      totalGrossInv += totalInvestment;
+      totalGrossRet += item.totalProfit;
+      totalPaidInv += item.paidInv;
+      totalPaidRet += item.paidRetVisible;
+      totalNetInv += (calcStatus === "Settled" ? 0 : netInvestment);
+      totalNetRet += (calcStatus === "Settled" ? 0 : netReturns);
+    });
 
-  const investorTotalsColumns = [
+    return {
+      grossInvestment: totalGrossInv, grossReturns: totalGrossRet, paidInvestment: totalPaidInv,
+      paidReturns: totalPaidRet, totalPaid: totalPaidInv + totalPaidRet, netInvestment: totalNetInv,
+      netReturns: totalNetRet, netTotal: totalNetInv + totalNetRet, perInvestmentRows: resultRows,
+    };
+  };
+
+  const enhancedTotalsData = useMemo(() => {
+    if (!filteredData.length) return [];
+    
+    const stats = calculateNetAmounts(filteredData);
+    const result = stats.perInvestmentRows.map(row => ({ ...row, financialYear: "All Years" }));
+    
+    // Grand Total Row
+    result.push({
+      sNo: '', investId: `GRAND TOTAL`, investorName: '',
+      investmentDate: '', maturityDate: '', netInvestment: stats.netInvestment,
+      netReturns: stats.netReturns, paidAmount: stats.totalPaid, realInvestmentBeforePaid: stats.grossInvestment,
+      realReturnsBeforePaid: stats.grossReturns, status: '', financialYear: "All Years",
+    });
+    
+    return result;
+  }, [filteredData]);
+
+  const enhancedTotalsDownloadColumns = [
+    { header: "S.No", key: "sNo" }, 
     { header: "Investor Name", key: "investorName" },
-    { header: "Total Principal Invested", key: "totalPrincipalInvested" },
-    { header: "Principal Withdrawn", key: "principalWithdrawn" },
-    { header: "Remaining Principal", key: "remainingPrincipal" },
-    { header: "Total Gross Returns", key: "totalGrossReturns" },
-    { header: "Returns Withdrawn", key: "returnsWithdrawn" },
-    { header: "Remaining Returns", key: "remainingReturns" },
-    { header: "Net Outstanding Balance", key: "netOutstandingBalance" }
+    { header: "Investment ID", key: "investId" }, 
+    { header: "Financial Year", key: "financialYear" }, 
+    { header: "Investment Date", key: "investmentDate" }, 
+    { header: "Maturity Date", key: "maturityDate" },
+    { header: "Principal Amount (Real)", key: "realInvestmentBeforePaid" },
+    { header: "Return Amount (Real)", key: "realReturnsBeforePaid" },
+    { header: "Paid Amount (Total)", key: "paidAmount" }, 
+    { header: "Remaining Principal", key: "netInvestment" }, 
+    { header: "Remaining Returns", key: "netReturns" },
+    { header: "Status", key: "status" }
   ];
+
 
   // ---------- EVENT HANDLERS ----------
   const handleToggle = (newView) => setView(newView);
@@ -1159,7 +1270,6 @@ function FullYearSummary() {
     applyFilters({ ...filterValues, investor: filtersFromComp?.investor || [] });
   };
 
-  // ⚡ THE MASTER DOUBLE-DELAY SYNC FUNCTION ⚡
   const refreshAllData = async () => {
     setIsSyncing(true);
     try {
@@ -1167,7 +1277,7 @@ function FullYearSummary() {
       await API.post('/api/yearly-summary/recompute-all');
       await new Promise(resolve => setTimeout(resolve, 800));
 
-      const t = Date.now();
+      const t = Date.now(); 
       
       const indRes = await API.get(`/individualSummary?_t=${t}`);
       setAllFySummary(indRes.data);
@@ -1182,6 +1292,8 @@ function FullYearSummary() {
   };
 
   const handleAddFySummary = async (summaryData) => {
+    if (isProcessing) return;
+    setIsProcessing(true);
     try {
       const payloadToSave = { ...summaryData };
       
@@ -1236,10 +1348,14 @@ function FullYearSummary() {
       console.error("Add Error:", error);
       const backendError = error.response?.data?.error || error.response?.data?.message || error.message;
       setInfoDialog({ open: true, type: "error", message: `Backend Error: ${backendError}` });
+    } finally {
+      setIsProcessing(false);
     }
   };
 
   const handleEditFySummary = async (updated) => {
+    if (isProcessing) return;
+    setIsProcessing(true);
     try {
       const payloadToUpdate = { ...updated };
       
@@ -1292,6 +1408,8 @@ function FullYearSummary() {
       console.error("Edit Error:", error);
       const backendError = error.response?.data?.error || error.response?.data?.message || error.message;
       setInfoDialog({ open: true, type: "error", message: `Backend Error: ${backendError}` });
+    } finally {
+      setIsProcessing(false);
     }
   };
 
@@ -1304,26 +1422,24 @@ function FullYearSummary() {
   const handleDeleteClick = (id) => setConfirmDialog({ open: true, projectId: id });
 
   const handleDelete = async () => {
+    if (isProcessing) return;
+    setIsProcessing(true);
     const id = confirmDialog.projectId;
     setConfirmDialog({ open: false, projectId: null });
-    
-    const newAllData = allFySummary.filter(s => s._id !== id);
-    setAllFySummary(newAllData);
-    setIndividualSummaryContext(newAllData);
 
     try {
       await API.delete(`/individualSummary/${id}`);
-      setInfoDialog({ open: true, type: "success", message: "Summary deleted and totals synced!" });
-      
+      setAllFySummary(prev => prev.filter(s => s._id !== id));
+      setInfoDialog({ open: true, type: "success", message: "Summary deleted successfully!" });
       await refreshAllData();
     } catch (err) {
-      console.warn("Delete threw an error, resyncing...", err);
-      await refreshAllData();
-      setInfoDialog({ open: true, type: "success", message: "Screen re-synced." });
+      console.error("Delete error:", err);
+      setInfoDialog({ open: true, type: "error", message: "Failed to delete summary." });
+    } finally {
+      setIsProcessing(false);
     }
   };
 
-  // ---------- RENDER ----------
   return (
     <>
       <div className="sticky top-12 z-50 flex justify-between items-center border-b border-border bg-card/80 backdrop-blur-sm w-full pe-6 ps-4 py-4">
@@ -1333,24 +1449,31 @@ function FullYearSummary() {
             <Input type="text" placeholder="Search Investments..." value={globalFilter || ""} onChange={(e) => setGlobalFilter(e.target.value)} className="pl-10 bg-accent w-full" />
           </div>
         </div>
+
         <div className="flex items-center gap-3">
           {isSyncing && <span className="text-sm text-blue-600 font-semibold flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin"/> Syncing Database...</span>}
           <ViewToggleSwitch currentView={view} onToggle={handleToggle} />
         </div>
-        <div className="flex items-center gap-2">
+          <div className="flex items-center gap-2">
           
-          {/* 🔥 NEW BUTTON: Navigate to Single Year Page */}
-          <Button 
+           {/* 🔥 NEW BUTTON: Navigate to Single Year Page */}
+          
+
+          <Button disabled={isSyncing} mobileFloating className="bg-gradient-primary hover:opacity-90 transition-smooth shadow-construction flex-1 sm:flex-none" onClick={() => setShowModal(true)}>
+            <Plus className="w-4 h-4 mr-2" /> New Individual Summary
+          </Button> 
+<Button 
             variant="outline" 
             className="flex-1 sm:flex-none border-primary text-primary hover:bg-primary/10 transition-smooth"
             onClick={() => navigate("/individualSummaries/single-year")}
           >
             Single Year View <ArrowRight className="w-4 h-4 ml-2" />
           </Button>
-
-          <Button disabled={isSyncing} mobileFloating className="bg-gradient-primary hover:opacity-90 transition-smooth shadow-construction flex-1 sm:flex-none" onClick={() => setShowModal(true)}>
+         {/* <div className="flex items-center gap-2">
+          <Button disabled={isSyncing || isProcessing} mobileFloating className="bg-gradient-primary hover:opacity-90 transition-smooth shadow-construction flex-1 sm:flex-none" onClick={() => setShowModal(true)}>
             <Plus className="w-4 h-4 mr-2" /> New Individual Summary
-          </Button>
+          </Button> */}
+ 
           <select className="bg-accent rounded-md px-2 py-1 border text-sm focus:outline-none cursor-pointer text-muted-foreground font-medium" value={filterValues.status} onChange={(e) => setFilterValues({...filterValues, status: e.target.value})}>
             <option value="">Status: All</option>
             <option value="Active">Active</option>
@@ -1359,6 +1482,7 @@ function FullYearSummary() {
             <option value="Matured">Matured</option>
             <option value="Settled">Settled / Closed</option>
           </select>
+
           <FilterComp fields={[{ name: "investor", label: "Investor", type: "multiselect", options: investorOptions.map((m) => m.label) }]} onApplyFilters={onApplyFilterComp} initialValues={filterValues} />
         </div>
       </div>
@@ -1367,30 +1491,69 @@ function FullYearSummary() {
         <div className="mt-16 space-y-6">
           <AddIndSummary isOpen={showModal} onClose={() => { setShowModal(false); setEditFySummary(null); setPrefillIndSummary(null); }} onSubmit={handleAddFySummary} onEdit={handleEditFySummary} editIndSummary={editFySummary} prefillIndSummary={prefillIndSummary} />
 
-          {isLoadingSummaries ? (
-            <div className="text-center py-10 text-muted-foreground">Loading exact backend portfolio data...</div>
-          ) : investorStats && (
+          {investorStats && (
             <>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <StatsCard title="Total Principal Invested" value={formatCurrency(investorStats.grossInvestment)} icon={<ReceiptIndianRupee className="w-5 h-5" />} description="Total principal ever invested (original + added to principal from reinvestments)." />
-                <StatsCard title="Total Gross Returns" value={formatCurrency(investorStats.grossReturns)} icon={<ReceiptIndianRupee className="w-5 h-5" />} description="Sum of all consolidated profits (across all years)." />
-                <StatsCard title="Gross Portfolio Value" value={formatCurrency(investorStats.grossTotal)} icon={<ReceiptIndianRupee className="w-5 h-5" />} description="Total principal + total returns (before any payments)." />
+                <StatsCard title="Total Principal Invested" value={formatCurrency(investorStats.grossInvestment)} icon={<ReceiptIndianRupee className="w-5 h-5" />} description="Total principal ever invested across ALL years." />
+                <StatsCard title="Total Gross Returns" value={formatCurrency(investorStats.grossReturns)} icon={<ReceiptIndianRupee className="w-5 h-5" />} description="Sum of all consolidated profits across ALL years." />
+                <StatsCard title="Gross Portfolio Value" value={formatCurrency(investorStats.grossTotal)} icon={<ReceiptIndianRupee className="w-5 h-5" />} description="Total principal + total returns across ALL years." />
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <StatsCard title="Principal Withdrawn" value={formatCurrency(investorStats.paidInvestment)} icon={<ReceiptIndianRupee className="w-5 h-5" />} description="Principal amount already paid back (deducted from totals)." />
-                <StatsCard title="Returns Withdrawn" value={formatCurrency(investorStats.paidReturns)} icon={<ReceiptIndianRupee className="w-5 h-5" />} description="Returns amount already paid back (deducted from totals)." />
-                <StatsCard title="Total Withdrawn" value={formatCurrency(investorStats.totalPaid)} icon={<ReceiptIndianRupee className="w-5 h-5" />} description="Total deducted (principal + returns) across all records." />
+                <StatsCard title="Principal Withdrawn" value={formatCurrency(investorStats.paidInvestment)} icon={<ReceiptIndianRupee className="w-5 h-5" />} description="Principal amount already deducted." />
+                <StatsCard title="Returns Withdrawn" value={formatCurrency(investorStats.paidReturns)} icon={<ReceiptIndianRupee className="w-5 h-5" />} description="Returns amount already deducted." />
+                <StatsCard title="Total Withdrawn" value={formatCurrency(investorStats.totalPaid)} icon={<ReceiptIndianRupee className="w-5 h-5" />} description="Total deducted (principal + returns)." />
               </div>
               <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-                <StatsCard title="Remaining Principal" value={formatCurrency(investorStats.netInvestment)} icon={<ReceiptIndianRupee className="w-5 h-5" />} description="Remaining principal after all deductions." />
-                <StatsCard title="Remaining Returns" value={formatCurrency(investorStats.netReturns)} icon={<ReceiptIndianRupee className="w-5 h-5" />} description="Returns still due after all payments." />
-                <StatsCard title="Net Outstanding Balance" value={formatCurrency(investorStats.netTotal)} icon={<ReceiptIndianRupee className="w-5 h-5" />} description="Total remaining (principal + returns) still owed." />
-              </div>
-              <div className="bg-blue-50 border border-blue-200 rounded-lg p-3 text-sm text-blue-800 flex items-start gap-2">
-                <Info className="w-5 h-5 mt-0.5 flex-shrink-0" />
-                <div><strong>Full Portfolio Summary Powered By Backend:</strong><br />These metrics are retrieved securely from the pre-aggregated database schema to ensure exact precision and avoid double-counting across financial years.</div>
+                <StatsCard title="Remaining Principal" value={formatCurrency(investorStats.netInvestment)} icon={<ReceiptIndianRupee className="w-5 h-5" />} description="Remaining principal after deductions." />
+                <StatsCard title="Remaining Returns" value={formatCurrency(investorStats.netReturns)} icon={<ReceiptIndianRupee className="w-5 h-5" />} description="Returns still due after payments." />
+                <StatsCard title="Net Outstanding Balance" value={formatCurrency(investorStats.netTotal)} icon={<ReceiptIndianRupee className="w-5 h-5" />} description="Remaining investment + remaining returns." />
               </div>
             </>
+          )}
+
+          {/* 🔥 THIS TABLE ONLY SHOWS WHEN AN INVESTOR FILTER IS APPLIED 🔥 */}
+          {combinedYearlyTable.length > 0 && (
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-xl flex items-center gap-2"><Calendar className="w-5 h-5" /> Year‑by‑Year Summary</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="overflow-x-auto">
+                  <table className="min-w-full border-collapse border border-gray-200 text-sm">
+                    <thead className="bg-gray-100">
+                      <tr>
+                        <th className="border p-2 text-left">Financial Year</th>
+                        <th className="border p-2 text-left">Total Principal Invested</th>
+                        <th className="border p-2 text-left">Total Gross Returns</th>
+                        <th className="border p-2 text-left">Portfolio Value</th>
+                        <th className="border p-2 text-left">Principal Withdrawn</th>
+                        <th className="border p-2 text-left">Returns Withdrawn</th>
+                        <th className="border p-2 text-left">Total Withdrawn</th>
+                        <th className="border p-2 text-left">Remaining Principal</th>
+                        <th className="border p-2 text-left">Remaining Returns</th>
+                        <th className="border p-2 text-left">Net Outstanding Balance</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {combinedYearlyTable.map((row, idx) => (
+                        <tr key={idx} className="hover:bg-gray-50">
+                          <td className="border p-2 font-medium">{row.year}</td>
+                          <td className="border p-2 text-right">{formatCurrency(row.totalPrincipalInvested)}</td>
+                          <td className="border p-2 text-right">{formatCurrency(row.totalGrossReturns)}</td>
+                          <td className="border p-2 text-right">{formatCurrency(row.portfolioValue)}</td>
+                          <td className="border p-2 text-right">{formatCurrency(row.principalWithdrawn)}</td>
+                          <td className="border p-2 text-right">{formatCurrency(row.returnsWithdrawn)}</td>
+                          <td className="border p-2 text-right">{formatCurrency(row.totalWithdrawn)}</td>
+                          <td className="border p-2 text-right">{formatCurrency(row.remainingPrincipal)}</td>
+                          <td className="border p-2 text-right">{formatCurrency(row.remainingReturns)}</td>
+                          <td className="border p-2 text-right">{formatCurrency(row.netOutstandingBalance)}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              </CardContent>
+            </Card>
           )}
 
           <div className="flex items-center gap-3 flex-wrap">
@@ -1398,25 +1561,28 @@ function FullYearSummary() {
               data={downloadData} 
               title="Investment Report (Full Portfolio Detailed)" 
               columns={downloadColumns} 
-              buttonText="Download Full Detailed Report" 
+              buttonText="Download Raw Data" 
               icon={<FileSpreadsheet size={18} />} 
               className="bg-black text-white hover:bg-zinc-800 transition-colors" 
             />
+            {/* 🔥 NEW DOWNLOAD TOTALS BY INVESTMENT BUTTON 🔥 */}
             <ReportDownloader 
-              data={investorTotalsReportData} 
-              title="Investor Totals (Remaining Principal)" 
-              columns={investorTotalsColumns} 
-              buttonText="Download Investor Totals (Remaining Principal)" 
+              data={enhancedTotalsData} 
+              title="Investment Summary - Totals Per ID (All Years)" 
+              columns={enhancedTotalsDownloadColumns} 
+              buttonText="Download Totals By Investment" 
               icon={<FileDown size={18} />} 
-              className="bg-emerald-700 text-white hover:bg-emerald-800 transition-colors" 
+              className="bg-black text-white hover:bg-zinc-800 transition-colors" 
             />
           </div>
 
           {chartData.length > 0 && (
-            <BarChartOverview title="Total Portfolio – Investment vs Returns (All Years)" data={chartData} xAxisKey="investId" barKeys={[{ key: "investment", color: "#000000", name: "Net Investment (Remaining)" }, { key: "consolidatedProfit", color: "#E53935", name: "Net Returns (Remaining)" }]} extraTooltipFields={["investor"]} />
+            <div>
+              <BarChartOverview title="Investment Analysis — Full Portfolio" data={chartData} xAxisKey="investId" barKeys={[{ key: "investment", color: "#000000", name: "Investment (Net)" }, { key: "consolidatedProfit", color: "#E53935", name: "Returns (Net)" }]} extraTooltipFields={["investor"]} />
+            </div>
           )}
 
-          {view === "table" && <DataTable data={activeData} columns={fySummaryColumns} globalFilter={globalFilter} onGlobalFilterChange={setGlobalFilter} onRowClick={() => {}} />}
+          {view === "table" && (<div><DataTable data={activeData} columns={fySummaryColumns} globalFilter={globalFilter} onGlobalFilterChange={setGlobalFilter} onRowClick={() => {}} /></div>)}
           {view === "card" && (
             <div className="grid grid-cols-1 lg:grid-cols-2 xl:grid-cols-3 gap-6">
               {displayedCards.map((summary) => (
@@ -1425,7 +1591,12 @@ function FullYearSummary() {
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
                         <CardTitle className="text-lg font-semibold mb-2 group-hover:text-primary transition-smooth">{summary?.investorId?.name}</CardTitle>
-                        <span className={`px-2 py-0.5 mt-2 inline-block rounded-full text-xs font-semibold ${summary.calculatedStatus === 'Active' ? 'bg-green-100 text-green-800' : ''} ${summary.calculatedStatus === 'Matured' ? 'bg-yellow-100 text-yellow-800' : ''} ${String(summary.calculatedStatus || '').includes('Partially') ? 'bg-blue-100 text-blue-800' : ''} ${summary.calculatedStatus === 'Settled' ? 'bg-gray-100 text-gray-800' : ''}`}>{summary.calculatedStatus}</span>
+                        <span className={`px-2 py-0.5 mt-2 inline-block rounded-full text-xs font-semibold
+                          ${summary.calculatedStatus === 'Active' ? 'bg-green-100 text-green-800' : ''}
+                          ${summary.calculatedStatus === 'Matured' ? 'bg-yellow-100 text-yellow-800' : ''}
+                          ${String(summary.calculatedStatus || '').includes('Partially') ? 'bg-blue-100 text-blue-800' : ''}
+                          ${summary.calculatedStatus === 'Settled' ? 'bg-gray-100 text-gray-800' : ''}
+                        `}>{summary.calculatedStatus}</span>
                       </div>
                       <div className="flex items-center gap-1 opacity-0 group-hover:opacity-100 transition-smooth">
                         <Button variant="ghost" size="sm" onClick={() => handleEdit(summary)}><Edit className="w-4 h-4" /></Button>

@@ -450,7 +450,7 @@ const Dashboard = () => {
                     <td className="px-5 py-4 text-center">
   {summary.year === '2025-2026' ? (
     <span className="inline-flex items-center gap-1 px-3 py-1 bg-blue-100 text-blue-700 rounded-full text-xs font-semibold shadow-sm">
-      <Clock className="w-3 h-3" /> Auditor Process 
+      <Clock className="w-3 h-3" /> Auditing is in Progress
     </span>
   ) : summary.year === '2026-2027' ? (
     <span className="inline-flex items-center gap-1 px-3 py-1 bg-purple-100 text-purple-700 rounded-full text-xs font-semibold shadow-sm">

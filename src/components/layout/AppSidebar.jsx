@@ -8,7 +8,7 @@ import {
   CheckCircle,
   TrendingUp,
   CalendarDays,
-  Layers   // alternative – you can use Building2 or Layers
+  Layers
 } from "lucide-react";
 import { NavLink } from "react-router-dom";
 import {
@@ -39,22 +39,22 @@ export function AppSidebar() {
       { title: "Returns", url: "/returns", icon: TrendingUp }, 
       { title: "Admin Paid History", url: "/paid-history", icon: CheckCircle },
       { title: "Summary", url: "/summaries", icon: Calendar },
+      // Optional other individual summary links can be uncommented if needed
       // { 
       //   title: "Admin Individual Summary (Multi‑Year)", 
       //   url: "/individualSummaries", 
       //   icon: CheckSquare 
       // },
-
-      { 
-        title: "Admin Individual Summary (Single Year)", 
-        url: "/individualSummaries/single-year", 
-        icon: CalendarDays
-      },
       // { 
-      //   title: "Admin Individual Summary (Full Portfolio)",  // 👈 NEW: all years combined
-      //   url: "/full-portfolio", 
-      //   icon: Building2   // or Layers, PieChart, etc.
+      //   title: "Admin Individual Summary (Single Year)", 
+      //   url: "/individualSummaries/single-year", 
+      //   icon: CalendarDays
       // },
+      { 
+        title: "Admin Individual Summary (Full Portfolio)",
+        url: "/full-portfolio",    // ✅ CORRECT – matches route in App.jsx
+        icon: Building2
+      },
       { title: "Admin Investors", url: "/investors", icon: UserCheck },
       { title: "Admin Users", url: "/userLists", icon: UserCheck },
       { title: "About", url: "/about", icon: UserCheck },

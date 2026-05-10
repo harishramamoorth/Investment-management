@@ -854,7 +854,6 @@
 // }
 
 // export default IndividualSummarySingleYear;
-
 import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
@@ -872,7 +871,7 @@ import {
   Info,
   Calendar,
   Loader2,
-  ArrowRight // <--- ADD THIS
+  ArrowRight
 } from "lucide-react";
 import ViewToggleSwitch from "@/components/Toggle/ViewToggleSwitch";
 import DataTable from "@/components/Table/DataTable";
@@ -1356,6 +1355,50 @@ function IndividualSummarySingleYear() {
     { header: "Real Returns Before Paid", key: "realReturnsBeforePaid" }, { header: "Status", key: "status" }
   ];
 
+  // ---------- DYNAMIC YEAR OPTIONS BASED ON SELECTED INVESTORS ----------
+  const filteredYearOptions = useMemo(() => {
+    // If no investor is selected, show all available years
+    if (!filterValues.investor || filterValues.investor.length === 0) {
+      return fyOptions;
+    }
+
+    // Get all records that match at least one selected investor
+    const matchingRecords = allFySummary.filter(record => {
+      const investorName = record?.investorId?.name;
+      return investorName && filterValues.investor.includes(investorName);
+    });
+
+    // Extract unique financial years from those records
+    const yearsSet = new Set();
+    matchingRecords.forEach(record => {
+      const originalYear = record?.yearSummaryId?.year;
+      let itemFy = (originalYear === "2020-2021" || originalYear === "2021-2022")
+        ? originalYear
+        : getFinancialYearFromDate(record.date) || originalYear;
+      if (itemFy) yearsSet.add(itemFy);
+    });
+
+    // Convert to sorted array (descending)
+    return Array.from(yearsSet).sort((a, b) => {
+      const aStart = parseInt(a.split('-')[0]) || 0;
+      const bStart = parseInt(b.split('-')[0]) || 0;
+      return bStart - aStart;
+    });
+  }, [filterValues.investor, allFySummary, fyOptions]);
+
+  // Reset selected year when filteredYearOptions changes and current year is no longer valid
+  useEffect(() => {
+    if (filteredYearOptions.length > 0 && filterValues.selectedYear) {
+      if (!filteredYearOptions.includes(filterValues.selectedYear)) {
+        // Current year no longer valid – set to first available year
+        setFilterValues(prev => ({ ...prev, selectedYear: filteredYearOptions[0] }));
+      }
+    } else if (filteredYearOptions.length > 0 && !filterValues.selectedYear) {
+      // No year selected yet – set default
+      setFilterValues(prev => ({ ...prev, selectedYear: filteredYearOptions[0] }));
+    }
+  }, [filteredYearOptions, filterValues.selectedYear]);
+
   // ---------- CRUD & SYNC LOGIC ----------
   const handleToggle = (newView) => setView(newView);
   const applyFilters = (filters) => setFilterValues(filters);
@@ -1551,7 +1594,7 @@ function IndividualSummarySingleYear() {
             <option value="Settled">Settled / Closed</option>
           </select>
 
-          {/* 🔥 MODIFIED ROUTING DROPDOWN FOR SINGLE YEAR PAGE */}
+          {/* 🔥 MODIFIED ROUTING DROPDOWN FOR SINGLE YEAR PAGE — NOW USES filteredYearOptions */}
           <div className="flex items-center gap-2 bg-accent rounded-md px-2 py-1 border">
             <span className="text-xs font-medium text-muted-foreground">Financial Year:</span>
             <select 
@@ -1567,7 +1610,7 @@ function IndividualSummarySingleYear() {
               }}
             >
               <option value="ALL_YEARS" className="font-bold text-blue-600 bg-blue-50">All Years (Full Summary)</option>
-              {fyOptions.map((fy) => (
+              {filteredYearOptions.map((fy) => (
                 <option key={fy} value={fy}>{fy}</option>
               ))}
             </select>
