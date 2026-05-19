@@ -755,8 +755,10 @@ import {
   FileDown,
   Info,
   Loader2,
-   ArrowRight,  
-  Calendar
+  ArrowRight,  
+  Calendar,
+  Maximize2, // <-- Added Icon for maximizing table
+  Minimize2  // <-- Added Icon for minimizing table
 } from "lucide-react";
 import ViewToggleSwitch from "@/components/Toggle/ViewToggleSwitch";
 import DataTable from "@/components/Table/DataTable";
@@ -785,7 +787,8 @@ import FilterComp from "../../components/filter/FilterComp";
 import BarChartOverview from "../../components/dashboard/BarCharOverview";
 
 function FullYearSummary() {
-   const navigate = useNavigate(); 
+  const navigate = useNavigate(); 
+  
   // ---------- HELPERS ----------
   const checkBoolean = (value) => {
     if (value === true || value === "true" || value === "Yes" || value === 1) return true;
@@ -914,6 +917,9 @@ function FullYearSummary() {
   const [isSyncing, setIsSyncing] = useState(false);
   const [isProcessing, setIsProcessing] = useState(false);
 
+  // NEW STATE: For toggling Investor Totals Report size
+  const [isTableMaximized, setIsTableMaximized] = useState(false); 
+
   // ---------- FETCH DATA ----------
   useEffect(() => {
     const allData = individualSummaryContext || [];
@@ -959,11 +965,10 @@ function FullYearSummary() {
     return filtered;
   }, [allFySummary, filterValues]);
 
-  // ---------- CARD CALCULATION (STRICTLY FROM BACKEND SCHEMA) ----------
+  // ---------- CARD CALCULATION ----------
   const computedStats = useMemo(() => {
     let targetSummaries = allYearlySummaries;
 
-    // If investors are filtered, only sum their backend yearly documents
     if (filterValues.investor && filterValues.investor.length > 0) {
       const selectedIds = filterValues.investor.map(name => {
         const opt = investorOptions.find(o => o.label === name);
@@ -1007,12 +1012,9 @@ function FullYearSummary() {
     setInvestorStats(computedStats);
   }, [computedStats]);
 
-  // 🔥 UPDATE 1: YEAR-BY-YEAR TABLE VISIBILITY LOGIC 🔥
-  // This uses exact backend math, but ONLY shows when investor filter is applied!
   const combinedYearlyTable = useMemo(() => {
     if (!allYearlySummaries.length) return [];
     
-    // HIDE THE TABLE IF NO INVESTOR IS FILTERED
     if (!filterValues.investor || filterValues.investor.length === 0) {
       return []; 
     }
@@ -1032,7 +1034,7 @@ function FullYearSummary() {
     const yearMap = new Map();
     targetSummaries.forEach(ys => {
       let yr = ys.year;
-      if (yr === "2020-2021") yr = "2021-2022"; // Merge the early years visually
+      if (yr === "2020-2021") yr = "2021-2022"; 
 
       if (!yearMap.has(yr)) {
         yearMap.set(yr, {
@@ -1057,8 +1059,6 @@ function FullYearSummary() {
     return Array.from(yearMap.values()).sort((a, b) => b.year.localeCompare(a.year));
   }, [allYearlySummaries, filterValues.investor, investorOptions]);
 
-
-  // Active data for table/card views (Raw mapping)
   const activeData = useMemo(() => {
     if (!filteredData.length) return [];
     return filteredData.map(rec => {
@@ -1074,7 +1074,6 @@ function FullYearSummary() {
     });
   }, [filteredData]);
 
-  // Chart data – grouped by investId
   const chartData = useMemo(() => {
     if (!activeData.length) return [];
     const investMap = new Map();
@@ -1124,8 +1123,6 @@ function FullYearSummary() {
     }));
   }, [activeData]);
 
-
-  // 🔥 UPDATE 2: ADVANCED MATH ENGINE FOR EXACT REINVESTMENT EXPORT 🔥
   const calculateNetAmounts = (investments) => {
     const investmentMap = {};
 
@@ -1148,7 +1145,6 @@ function FullYearSummary() {
       const currentAmount = getAmount(inv.amount);
       const isReinvested = checkBoolean(inv.reinvested);
       
-      // EXACT FIX: Do NOT capture Principal if it is a Reinvestment row
       if (!isReinvested && currentAmount > investmentMap[investId].initialInvestment) {
         investmentMap[investId].initialInvestment = currentAmount;
       }
@@ -1161,7 +1157,6 @@ function FullYearSummary() {
         }
       }
 
-      // ALWAYS capture returns
       investmentMap[investId].totalProfit += getAmount(inv.consolidatedProfit);
 
       const isPaid = checkBoolean(inv.status);
@@ -1236,7 +1231,6 @@ function FullYearSummary() {
     const stats = calculateNetAmounts(filteredData);
     const result = stats.perInvestmentRows.map(row => ({ ...row, financialYear: "All Years" }));
     
-    // Grand Total Row
     result.push({
       sNo: '', investId: `GRAND TOTAL`, investorName: '',
       investmentDate: '', maturityDate: '', netInvestment: stats.netInvestment,
@@ -1262,6 +1256,83 @@ function FullYearSummary() {
     { header: "Status", key: "status" }
   ];
 
+  const investorTotalsReportData = useMemo(() => {
+    if (!allYearlySummaries.length) return [];
+
+    let targetSummaries = allYearlySummaries;
+    if (filterValues.investor && filterValues.investor.length > 0) {
+      const selectedIds = filterValues.investor.map(name => {
+        const opt = investorOptions.find(o => o.label === name);
+        return opt ? String(opt.value) : null;
+      }).filter(Boolean);
+
+      targetSummaries = allYearlySummaries.filter(ys => {
+        const id = typeof ys.investorId === 'object' ? String(ys.investorId._id || ys.investorId) : String(ys.investorId);
+        return selectedIds.includes(id);
+      });
+    }
+
+    const investorMap = new Map();
+
+    targetSummaries.forEach(ys => {
+      const investorName = typeof ys.investorId === 'object' ? ys.investorId.name : "Unknown Investor";
+      
+      if (!investorMap.has(investorName)) {
+        investorMap.set(investorName, {
+          investorName,
+          totalPrincipalInvested: 0,
+          principalWithdrawn: 0,
+          remainingPrincipal: 0,
+          totalGrossReturns: 0,
+          returnsWithdrawn: 0,
+          remainingReturns: 0,
+          netOutstandingBalance: 0
+        });
+      }
+      
+      const entry = investorMap.get(investorName);
+      entry.totalPrincipalInvested += ys.totalPrincipalInvested || 0;
+      entry.principalWithdrawn += ys.principalWithdrawn || 0;
+      entry.remainingPrincipal += ys.remainingPrincipal || 0;
+      entry.totalGrossReturns += ys.totalGrossReturns || 0;
+      entry.returnsWithdrawn += ys.returnsWithdrawn || 0;
+      entry.remainingReturns += ys.remainingReturns || 0;
+      entry.netOutstandingBalance += ys.netOutstandingBalance || 0;
+    });
+
+    const rows = Array.from(investorMap.values());
+    
+    if (rows.length > 0) {
+      const grandTotal = rows.reduce((acc, curr) => {
+          acc.totalPrincipalInvested += curr.totalPrincipalInvested;
+          acc.principalWithdrawn += curr.principalWithdrawn;
+          acc.remainingPrincipal += curr.remainingPrincipal;
+          acc.totalGrossReturns += curr.totalGrossReturns;
+          acc.returnsWithdrawn += curr.returnsWithdrawn;
+          acc.remainingReturns += curr.remainingReturns;
+          acc.netOutstandingBalance += curr.netOutstandingBalance;
+          return acc;
+      }, {
+          investorName: "GRAND TOTAL",
+          totalPrincipalInvested: 0, principalWithdrawn: 0, remainingPrincipal: 0,
+          totalGrossReturns: 0, returnsWithdrawn: 0, remainingReturns: 0, netOutstandingBalance: 0
+      });
+      rows.push(grandTotal);
+    }
+
+    return rows;
+  }, [allYearlySummaries, filterValues.investor, investorOptions]);
+
+  const investorTotalsColumns = [
+    { header: "Investor Name", key: "investorName" },
+    { header: "Total Principal Invested", key: "totalPrincipalInvested" },
+    { header: "Principal Withdrawn", key: "principalWithdrawn" },
+    { header: "Remaining Principal", key: "remainingPrincipal" },
+    { header: "Total Gross Returns", key: "totalGrossReturns" },
+    { header: "Returns Withdrawn", key: "returnsWithdrawn" },
+    { header: "Remaining Returns", key: "remainingReturns" },
+    { header: "Net Outstanding Balance", key: "netOutstandingBalance" }
+  ];
 
   // ---------- EVENT HANDLERS ----------
   const handleToggle = (newView) => setView(newView);
@@ -1440,6 +1511,19 @@ function FullYearSummary() {
     }
   };
 
+  // ----- DYNAMIC RENDER LOGIC FOR INVESTOR TOTALS TABLE -----
+  const MAX_VISIBLE_ROWS = 5;
+  const hasGrandTotal = investorTotalsReportData.length > 0 && investorTotalsReportData[investorTotalsReportData.length - 1].investorName === "GRAND TOTAL";
+  const normalInvestorRows = hasGrandTotal ? investorTotalsReportData.slice(0, -1) : investorTotalsReportData;
+  const grandTotalRow = hasGrandTotal ? investorTotalsReportData[investorTotalsReportData.length - 1] : null;
+  const displayedInvestorRows = isTableMaximized ? normalInvestorRows : normalInvestorRows.slice(0, MAX_VISIBLE_ROWS);
+  const showExpandToggle = normalInvestorRows.length > MAX_VISIBLE_ROWS;
+
+  // ----- DYNAMIC DOWNLOAD BUTTON TEXT & TITLE BASED ON STATUS -----
+  const activeStatusName = filterValues.status || "All";
+  const dynamicExcelButtonText = activeStatusName === "All" ? "Download All Raw Data" : `Download ${activeStatusName} Excel`;
+  const dynamicExcelTitle = activeStatusName === "All" ? "Investment Report (All)" : `Investment Report (${activeStatusName})`;
+
   return (
     <>
       <div className="sticky top-12 z-50 flex justify-between items-center border-b border-border bg-card/80 backdrop-blur-sm w-full pe-6 ps-4 py-4">
@@ -1454,25 +1538,18 @@ function FullYearSummary() {
           {isSyncing && <span className="text-sm text-blue-600 font-semibold flex items-center gap-2"><Loader2 className="w-4 h-4 animate-spin"/> Syncing Database...</span>}
           <ViewToggleSwitch currentView={view} onToggle={handleToggle} />
         </div>
-          <div className="flex items-center gap-2">
-          
-           {/* 🔥 NEW BUTTON: Navigate to Single Year Page */}
-          
-
+        
+        <div className="flex items-center gap-2">
           <Button disabled={isSyncing} mobileFloating className="bg-gradient-primary hover:opacity-90 transition-smooth shadow-construction flex-1 sm:flex-none" onClick={() => setShowModal(true)}>
             <Plus className="w-4 h-4 mr-2" /> New Individual Summary
           </Button> 
-<Button 
+          <Button 
             variant="outline" 
             className="flex-1 sm:flex-none border-primary text-primary hover:bg-primary/10 transition-smooth"
             onClick={() => navigate("/individualSummaries/single-year")}
           >
             Single Year View <ArrowRight className="w-4 h-4 ml-2" />
           </Button>
-         {/* <div className="flex items-center gap-2">
-          <Button disabled={isSyncing || isProcessing} mobileFloating className="bg-gradient-primary hover:opacity-90 transition-smooth shadow-construction flex-1 sm:flex-none" onClick={() => setShowModal(true)}>
-            <Plus className="w-4 h-4 mr-2" /> New Individual Summary
-          </Button> */}
  
           <select className="bg-accent rounded-md px-2 py-1 border text-sm focus:outline-none cursor-pointer text-muted-foreground font-medium" value={filterValues.status} onChange={(e) => setFilterValues({...filterValues, status: e.target.value})}>
             <option value="">Status: All</option>
@@ -1511,7 +1588,6 @@ function FullYearSummary() {
             </>
           )}
 
-          {/* 🔥 THIS TABLE ONLY SHOWS WHEN AN INVESTOR FILTER IS APPLIED 🔥 */}
           {combinedYearlyTable.length > 0 && (
             <Card>
               <CardHeader className="pb-3">
@@ -1556,23 +1632,92 @@ function FullYearSummary() {
             </Card>
           )}
 
-          <div className="flex items-center gap-3 flex-wrap">
+          {/* ----- IMPROVED INVESTOR TOTALS REPORT TABLE WITH MINIMIZE/MAXIMIZE ----- */}
+          {investorTotalsReportData.length > 0 && (
+            <Card className="shadow-md border border-gray-200">
+              <CardHeader className="pb-3 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+                <CardTitle className="text-xl flex items-center gap-2 text-primary">
+                  <ReceiptIndianRupee className="w-5 h-5" /> Investor Totals Report
+                </CardTitle>
+                <div className="flex gap-2">
+                  <ReportDownloader 
+                    data={investorTotalsReportData} 
+                    title="Investor Totals Report" 
+                    columns={investorTotalsColumns} 
+                    buttonText="Download Investor Totals" 
+                    icon={<FileDown size={18} />} 
+                    className="bg-black text-white hover:bg-zinc-800 transition-colors" 
+                  />
+                  {showExpandToggle && (
+                    <Button 
+                      variant="outline" 
+                      className="border-gray-300 text-gray-700 hover:bg-gray-100 transition-all duration-300"
+                      onClick={() => setIsTableMaximized(!isTableMaximized)}
+                    >
+                      {isTableMaximized ? (
+                        <><Minimize2 className="w-4 h-4 mr-2"/> Minimize Table</>
+                      ) : (
+                        <><Maximize2 className="w-4 h-4 mr-2"/> Show Full Table ({normalInvestorRows.length})</>
+                      )}
+                    </Button>
+                  )}
+                </div>
+              </CardHeader>
+              <CardContent>
+                <div className="overflow-x-auto rounded-md border border-gray-100">
+                  <table className="min-w-full border-collapse text-sm">
+                    <thead className="bg-gray-100/80 text-gray-700">
+                      <tr>
+                        {investorTotalsColumns.map(col => (
+                          <th key={col.key} className="border-b border-gray-200 p-3 text-left font-semibold">{col.header}</th>
+                        ))}
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {displayedInvestorRows.map((row, idx) => (
+                        <tr key={idx} className="hover:bg-blue-50/50 transition-colors border-b border-gray-100">
+                          <td className="p-3 font-medium text-gray-800">{row.investorName}</td>
+                          <td className="p-3 text-right">{formatCurrency(row.totalPrincipalInvested)}</td>
+                          <td className="p-3 text-right">{formatCurrency(row.principalWithdrawn)}</td>
+                          <td className="p-3 text-right">{formatCurrency(row.remainingPrincipal)}</td>
+                          <td className="p-3 text-right">{formatCurrency(row.totalGrossReturns)}</td>
+                          <td className="p-3 text-right">{formatCurrency(row.returnsWithdrawn)}</td>
+                          <td className="p-3 text-right">{formatCurrency(row.remainingReturns)}</td>
+                          <td className="p-3 text-right font-medium text-gray-800">{formatCurrency(row.netOutstandingBalance)}</td>
+                        </tr>
+                      ))}
+                      {grandTotalRow && (
+                        <tr className="bg-gray-100 text-gray-900 font-bold border-t-2 border-gray-300">
+                          <td className="p-3 uppercase">{grandTotalRow.investorName}</td>
+                          <td className="p-3 text-right">{formatCurrency(grandTotalRow.totalPrincipalInvested)}</td>
+                          <td className="p-3 text-right">{formatCurrency(grandTotalRow.principalWithdrawn)}</td>
+                          <td className="p-3 text-right">{formatCurrency(grandTotalRow.remainingPrincipal)}</td>
+                          <td className="p-3 text-right">{formatCurrency(grandTotalRow.totalGrossReturns)}</td>
+                          <td className="p-3 text-right">{formatCurrency(grandTotalRow.returnsWithdrawn)}</td>
+                          <td className="p-3 text-right">{formatCurrency(grandTotalRow.remainingReturns)}</td>
+                          <td className="p-3 text-right text-base text-primary">{formatCurrency(grandTotalRow.netOutstandingBalance)}</td>
+                        </tr>
+                      )}
+                    </tbody>
+                  </table>
+                </div>
+              </CardContent>
+            </Card>
+          )}
+
+          {/* ----- ENHANCED DYNAMIC EXPORT BUTTON ----- */}
+          <div className="flex items-center gap-3 flex-wrap bg-primary/5 p-4 rounded-lg border border-primary/10">
+            <Info className="w-5 h-5 text-primary" />
+            <span className="text-sm font-medium text-gray-700 mr-2">
+              Export filtered results:
+            </span>
             <ReportDownloader 
               data={downloadData} 
-              title="Investment Report (Full Portfolio Detailed)" 
+              title={dynamicExcelTitle} 
               columns={downloadColumns} 
-              buttonText="Download Raw Data" 
+              buttonText={dynamicExcelButtonText} 
               icon={<FileSpreadsheet size={18} />} 
-              className="bg-black text-white hover:bg-zinc-800 transition-colors" 
-            />
-            {/* 🔥 NEW DOWNLOAD TOTALS BY INVESTMENT BUTTON 🔥 */}
-            <ReportDownloader 
-              data={enhancedTotalsData} 
-              title="Investment Summary - Totals Per ID (All Years)" 
-              columns={enhancedTotalsDownloadColumns} 
-              buttonText="Download Totals By Investment" 
-              icon={<FileDown size={18} />} 
-              className="bg-black text-white hover:bg-zinc-800 transition-colors" 
+              className="bg-primary text-primary-foreground hover:bg-primary/90 shadow-sm hover:shadow-md transition-all duration-300 transform hover:-translate-y-0.5" 
             />
           </div>
 
