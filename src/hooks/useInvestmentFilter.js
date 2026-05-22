@@ -10,6 +10,7 @@ export const useInvestmentFilter = (data, filters) => {
             const itemCategory = String(item.category || '').trim().toLowerCase();
             if (normalizedTab === 'all' && itemCategory === 'paid') return false;
             if (normalizedTab !== 'all' && itemCategory !== normalizedTab) return false;
+            
             if (selectedInvestor && item.investorName !== selectedInvestor) return false;
 
             if (searchTerm) {
