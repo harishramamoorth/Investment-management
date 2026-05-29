@@ -1,0 +1,101 @@
+/* Overlay background */
+.filter-overlay {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  background: rgba(0, 0, 0, 0.15);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  z-index: 999;
+}
+
+/* Popup Card */
+.filter-card {
+  width: 390px;
+  max-height: 80vh;
+  background: #fff;
+  border-radius: 14px;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+}
+
+/* Header */
+.filter-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  padding: 18px 20px;
+  border-bottom: 1px solid #E53935;
+}
+
+.close-btn {
+  background: none;
+  font-size: 22px;
+  border: none;
+  cursor: pointer;
+}
+
+/* Scrollable Body */
+.filter-body {
+  padding: 20px;
+  overflow-y: auto;
+  flex: 1;
+  scrollbar-width: thin;
+}
+
+.filter-label {
+  font-weight: 500;
+  margin-bottom: 8px;
+  display: block;
+}
+
+/* Select UI */
+.select-box {
+  width: 100%;
+  padding: 10px;
+  border: 1.5px solid #E53935;
+  border-radius: 8px;
+  margin-bottom: 20px;
+  transition: 0.2s;
+}
+
+.select-box:focus {
+  border-color: #E53935;
+  outline: none;
+  box-shadow: 0 0 0 2px rgba(229, 57, 53, 0.25);
+}
+
+/* Footer Buttons */
+.filter-footer {
+  position: sticky;
+  bottom: 0;
+  background: #fff;
+  padding: 14px 20px;
+  display: flex;
+  justify-content: flex-end;
+  gap: 12px;
+  border-top: 1px solid #E53935;
+}
+
+.reset-btn {
+  padding: 8px 18px;
+  border-radius: 8px;
+  border: 1px solid #E53935;
+  background: #f6f6f6;
+  cursor: pointer;
+}
+
+.apply-btn {
+  padding: 8px 20px;
+  border-radius: 8px;
+  background: #0f8a3f;
+  color: white;
+  font-weight: 600;
+  cursor: pointer;
+}

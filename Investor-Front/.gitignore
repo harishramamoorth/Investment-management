@@ -1,0 +1,40 @@
+# Node dependencies
+node_modules/
+
+# Environment files
+.env
+.env.*
+
+# Logs
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# VS Code
+.vscode/
+
+# Build output
+dist/
+build/
+
+# Mac / Linux temp files
+*.swp
+*.swo
+
+# Project-specific
+Investor-Back/node_modules/
+Investor-Front/node_modules/
+Investor-Front/dist/
+Investor-Front/.env
+
+# Ignore local runtime / temp files
+*.log
+
+# Ignore generated reports and caches
+.cache/
+coverage/

@@ -1,0 +1,87 @@
+
+
+.reportDownloader {
+  position: relative;
+  display: inline-block;
+  font-family: 'Inter', sans-serif;
+
+  .downloadBtn {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    background: linear-gradient(135deg, #E53935, #C91513);
+    border: none;
+    color: #fff;
+    padding: 10px 16px;
+    border-radius: 12px;
+    cursor: pointer;
+    font-weight: 500;
+    transition: all 0.3s ease;
+    box-shadow: 0 4px 12px rgba(229, 57, 53, 0.3);
+
+    &:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 6px 18px rgba(229, 57, 53, 0.45);
+    }
+
+    svg {
+      transition: transform 0.3s;
+    }
+
+    &:hover svg {
+      transform: rotate(-10deg);
+    }
+  }
+
+  .dropdown {
+    position: absolute;
+    top: 115%;
+    right: 0;
+    background: #E53935;
+    backdrop-filter: blur(14px);
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    border-radius: 14px;
+    overflow: hidden;
+    box-shadow: 0 8px 24px rgba(229, 57, 53, 0.25);
+    display: flex;
+    flex-direction: column;
+    animation: fadeIn 0.2s ease-in-out;
+
+    button {
+      background: transparent;
+      border: none;
+      padding: 10px 16px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      font-size: 14px;
+      color: #fff;
+      cursor: pointer;
+      transition: background 0.3s;
+
+      svg {
+        opacity: 0.8;
+      }
+
+      &:hover {
+        background: rgba(255, 255, 255, 0.2);
+      }
+
+      &:disabled {
+        opacity: 0.5;
+        cursor: not-allowed;
+      }
+    }
+  }
+
+  @keyframes fadeIn {
+    from {
+      opacity: 0;
+      transform: translateY(-10px);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0);
+    }
+  }
+}
